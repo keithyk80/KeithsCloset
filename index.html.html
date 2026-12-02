@@ -1,0 +1,1948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keith's Closet — Smart Outfit & Color Stylist</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Playfair Display for editorial touch -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        stone: {
+                            50: '#FAF9F6',
+                            100: '#F4F1EA',
+                            200: '#E8E2D5',
+                            300: '#D5CBB8',
+                            800: '#292524',
+                            900: '#1C1917',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-stone-50 text-stone-900 font-sans antialiased selection:bg-stone-800 selection:text-stone-50 min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-30 bg-stone-50/90 backdrop-blur-md border-b border-stone-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+            <!-- Brand -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-stone-900 text-stone-50 flex items-center justify-center shadow-sm">
+                    <i data-lucide="shirt" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-serif text-xl sm:text-2xl font-bold tracking-tight text-stone-900 leading-none">Keith's Closet</h1>
+                    <p class="text-[11px] text-stone-500 font-medium tracking-wide uppercase hidden sm:block">Editorial Wardrobe & Color Stylist</p>
+                </div>
+            </div>
+
+            <!-- Gender / Style Filter Toggle -->
+            <div class="flex items-center bg-stone-200/70 p-1 rounded-xl border border-stone-200" role="group" aria-label="Style Category">
+                <button onclick="setGender('all')" id="btn-gender-all" class="gender-btn px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all">All</button>
+                <button onclick="setGender('mens')" id="btn-gender-mens" class="gender-btn px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all">Men's</button>
+                <button onclick="setGender('womens')" id="btn-gender-womens" class="gender-btn px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all">Women's</button>
+            </div>
+
+            <!-- Saved Closet Drawer Trigger -->
+            <button onclick="toggleClosetDrawer(true)" class="relative flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-stone-200 hover:border-stone-400 text-stone-800 text-xs sm:text-sm font-medium shadow-sm transition-all">
+                <i data-lucide="bookmark" class="w-4 h-4 text-stone-700"></i>
+                <span class="hidden md:inline">Saved Looks</span>
+                <span id="saved-count-badge" class="inline-flex items-center justify-center px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-stone-900 text-white">0</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        
+        <!-- Quick Action Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-stone-200/80">
+            <div>
+                <h2 class="text-lg sm:text-xl font-semibold text-stone-900">Build Your Look</h2>
+                <p class="text-xs sm:text-sm text-stone-500">Select garments, shades, and textures to analyze color harmony and style cohesion.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="inspireMe()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-stone-300 hover:bg-stone-100 text-stone-800 text-xs sm:text-sm font-medium shadow-sm transition-all active:scale-95">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-amber-600"></i>
+                    <span>Inspire Me</span>
+                </button>
+                <button onclick="autoFixOutfit()" id="btn-autofix" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs sm:text-sm font-medium shadow-sm transition-all active:scale-95">
+                    <i data-lucide="wand-2" class="w-4 h-4 text-amber-300"></i>
+                    <span>Suggest a Fix</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Two-Column Responsive Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            
+            <!-- Left Column: Outfit Builder Controls (7 cols on lg) -->
+            <div class="lg:col-span-7 space-y-5" id="slots-container">
+                <!-- Slot cards dynamically injected here -->
+            </div>
+
+            <!-- Right Column: Visual Preview & Stylist Verdict (5 cols on lg, sticky on desktop) -->
+            <div class="lg:col-span-5 lg:sticky lg:top-24 space-y-6">
+                
+                <!-- Visual Mannequin / Flat-Lay Preview Card -->
+                <div class="bg-white rounded-2xl border border-stone-200/90 shadow-sm overflow-hidden">
+                    <div class="px-5 py-3.5 border-b border-stone-100 flex items-center justify-between bg-stone-50/50">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="layers" class="w-4 h-4 text-stone-500"></i>
+                            <span class="text-xs font-semibold uppercase tracking-wider text-stone-600">Live Outfit Flat-Lay</span>
+                        </div>
+                        <button onclick="saveCurrentOutfit()" class="inline-flex items-center gap-1.5 text-xs font-medium text-stone-700 hover:text-stone-950 bg-stone-100 hover:bg-stone-200/80 px-2.5 py-1 rounded-lg transition-colors">
+                            <i data-lucide="heart" class="w-3.5 h-3.5"></i>
+                            <span>Save Look</span>
+                        </button>
+                    </div>
+
+                    <!-- Mannequin Stack Canvas -->
+                    <div class="p-6 bg-gradient-to-b from-stone-100/80 via-stone-50 to-stone-100/60 flex flex-col items-center justify-center relative min-h-[430px]">
+                        
+                        <!-- Palette Swatch Strip (Top Left) -->
+                        <div class="absolute top-4 left-4 flex flex-col gap-1.5 z-10" id="palette-strip" title="Active Color Palette">
+                            <!-- Swatch dots injected via JS -->
+                        </div>
+
+                        <!-- Accessories Floating Cartoon Card (Top Right) -->
+                        <div id="preview-accessory-badge" class="hidden absolute top-4 right-4 w-28 bg-white/95 backdrop-blur-sm border border-stone-200 rounded-2xl p-2.5 shadow-sm flex flex-col items-center text-center transition-all z-10">
+                            <div id="preview-acc-svg" class="w-16 h-14 flex items-center justify-center"></div>
+                            <p class="text-[9px] uppercase tracking-wider text-stone-400 font-bold mt-1">Accessory</p>
+                            <p id="preview-acc-label" class="text-[11px] font-semibold text-stone-800 truncate w-full">Leather Belt</p>
+                            <p id="preview-acc-color" class="text-[10px] text-stone-500 truncate w-full">Espresso</p>
+                        </div>
+
+                        <!-- Layered Cartoon Garments Stack -->
+                        <div class="w-full max-w-[270px] flex flex-col items-center gap-1.5 my-1" id="visual-stack">
+                            <!-- Hat Layer -->
+                            <div id="vis-hat" class="w-32 flex flex-col items-center transition-all duration-300"></div>
+                            <!-- Top Layer -->
+                            <div id="vis-top" class="w-52 flex flex-col items-center transition-all duration-300"></div>
+                            <!-- Bottom Layer -->
+                            <div id="vis-bottom" class="w-44 flex flex-col items-center transition-all duration-300"></div>
+                            <!-- Shoes Layer -->
+                            <div id="vis-shoes" class="w-44 flex flex-col items-center transition-all duration-300"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stylist Analysis & Match Verdict Card -->
+                <div class="bg-white rounded-2xl border border-stone-200/90 shadow-sm overflow-hidden">
+                    <div class="p-5 sm:p-6">
+                        <!-- Header & Overall Verdict Badge -->
+                        <div class="flex flex-wrap items-start justify-between gap-3 mb-5">
+                            <div>
+                                <span class="text-[11px] font-semibold uppercase tracking-wider text-stone-400 block mb-1">Stylist Analysis</span>
+                                <div id="verdict-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                    <span>Runway Ready</span>
+                                </div>
+                            </div>
+
+                            <!-- Overall Match Ring / Score -->
+                            <div class="text-right">
+                                <div class="flex items-baseline justify-end gap-1">
+                                    <span id="overall-score" class="text-3xl font-bold tracking-tight text-stone-900">94</span>
+                                    <span class="text-sm font-medium text-stone-400">/100</span>
+                                </div>
+                                <span class="text-[11px] text-stone-500 font-medium">Overall Match Score</span>
+                            </div>
+                        </div>
+
+                        <!-- Sub-Metrics Bars -->
+                        <div class="grid grid-cols-3 gap-3 mb-5 p-3.5 rounded-xl bg-stone-50 border border-stone-100">
+                            <div>
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span class="text-stone-500 font-medium">Color</span>
+                                    <span id="score-color" class="font-bold text-stone-800">95%</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-stone-200 rounded-full overflow-hidden">
+                                    <div id="bar-color" class="h-full bg-stone-800 rounded-full transition-all duration-500" style="width: 95%"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span class="text-stone-500 font-medium">Style</span>
+                                    <span id="score-style" class="font-bold text-stone-800">92%</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-stone-200 rounded-full overflow-hidden">
+                                    <div id="bar-style" class="h-full bg-stone-800 rounded-full transition-all duration-500" style="width: 92%"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span class="text-stone-500 font-medium">Texture</span>
+                                    <span id="score-pattern" class="font-bold text-stone-800">100%</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-stone-200 rounded-full overflow-hidden">
+                                    <div id="bar-pattern" class="h-full bg-stone-800 rounded-full transition-all duration-500" style="width: 100%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Color Harmony Theory Tag -->
+                        <div class="mb-4 flex items-center gap-2 text-xs text-stone-600 bg-stone-100/80 px-3 py-2 rounded-lg">
+                            <i data-lucide="palette" class="w-4 h-4 text-stone-500 shrink-0"></i>
+                            <span>Harmony Profile: <strong id="harmony-type" class="text-stone-900">Classic Neutral & Earth</strong></span>
+                        </div>
+
+                        <!-- Keith's Editorial Lookbook Write-Up -->
+                        <div class="mb-5 p-4 rounded-2xl bg-gradient-to-br from-stone-100/90 via-stone-50 to-amber-50/40 border border-stone-200/80 relative">
+                            <div class="flex items-start justify-between gap-2 mb-2">
+                                <div>
+                                    <span class="text-[10px] font-bold uppercase tracking-widest text-amber-800/80 block">Keith's Lookbook Note</span>
+                                    <h4 id="editorial-title" class="font-serif text-base sm:text-lg font-bold text-stone-900 leading-snug mt-0.5">The Tailored Riviera</h4>
+                                </div>
+                                <button type="button" onclick="copyEditorialWriteup()" title="Copy Look Write-Up" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/90 hover:bg-white border border-stone-200 text-[11px] font-medium text-stone-600 hover:text-stone-900 shadow-2xs transition-colors shrink-0">
+                                    <i data-lucide="copy" class="w-3 h-3"></i>
+                                    <span>Copy</span>
+                                </button>
+                            </div>
+                            <p id="editorial-writeup" class="text-xs sm:text-[13px] text-stone-700 leading-relaxed mb-3">
+                                <!-- Dynamic bespoke outfit write-up injected here -->
+                            </p>
+                            <div class="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-stone-200/70" id="editorial-occasions">
+                                <!-- Occasion tags injected here -->
+                            </div>
+                        </div>
+
+                        <!-- Actionable Stylist Feedback Bullets -->
+                        <div class="space-y-2.5" id="feedback-list">
+                            <!-- Bullet items dynamically populated -->
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Saved Closet Slide-Over Drawer -->
+    <div id="closet-drawer-backdrop" onclick="toggleClosetDrawer(false)" class="fixed inset-0 bg-stone-900/40 backdrop-blur-xs z-40 hidden opacity-0 transition-opacity duration-300"></div>
+    <aside id="closet-drawer" class="fixed top-0 right-0 h-full w-full max-w-md bg-stone-50 shadow-2xl z-50 transform translate-x-full transition-transform duration-300 flex flex-col border-l border-stone-200">
+        <div class="px-6 py-4 bg-white border-b border-stone-200 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <i data-lucide="bookmark" class="w-5 h-5 text-stone-800"></i>
+                <h3 class="font-serif text-lg font-bold text-stone-900">Keith's Saved Looks</h3>
+            </div>
+            <button onclick="toggleClosetDrawer(false)" class="p-2 rounded-xl text-stone-500 hover:bg-stone-100 hover:text-stone-800 transition-colors">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <div id="saved-looks-list" class="flex-1 overflow-y-auto p-5 space-y-4">
+            <!-- Saved looks injected here -->
+        </div>
+    </aside>
+
+    <script>
+        // =========================================================================
+        // 1. EXPANDED FASHION COLOR PALETTE & GARMENT CATALOG
+        // =========================================================================
+
+        const COLOR_GROUPS = [
+            {
+                group: 'Neutrals & Classics',
+                swatches: [
+                    { name: 'Crisp White', hex: '#FFFFFF' },
+                    { name: 'Ivory / Cream', hex: '#F6F2E9' },
+                    { name: 'Oatmeal', hex: '#E3DAC9' },
+                    { name: 'Champagne', hex: '#EAD9C1' },
+                    { name: 'Heather Gray', hex: '#9CA3AF' },
+                    { name: 'Slate Gray', hex: '#64748B' },
+                    { name: 'Charcoal', hex: '#374151' },
+                    { name: 'Jet Black', hex: '#18181B' }
+                ]
+            },
+            {
+                group: 'Blues & Denim',
+                swatches: [
+                    { name: 'Sky Blue', hex: '#93C5FD' },
+                    { name: 'Powder Blue', hex: '#B9D9EB' },
+                    { name: 'Cornflower', hex: '#6495ED' },
+                    { name: 'Cobalt', hex: '#2563EB' },
+                    { name: 'Royal Blue', hex: '#1D4ED8' },
+                    { name: 'Classic Navy', hex: '#1E3A5F' },
+                    { name: 'Midnight Blue', hex: '#172554' },
+                    { name: 'Teal', hex: '#0F766E' }
+                ]
+            },
+            {
+                group: 'Greens',
+                swatches: [
+                    { name: 'Mint', hex: '#A7F3D0' },
+                    { name: 'Sage', hex: '#9CAF88' },
+                    { name: 'Pistachio', hex: '#BEF264' },
+                    { name: 'Olive', hex: '#556B2F' },
+                    { name: 'Kelly Green', hex: '#16A34A' },
+                    { name: 'Forest Green', hex: '#1B4332' },
+                    { name: 'Emerald', hex: '#047857' }
+                ]
+            },
+            {
+                group: 'Reds, Pinks & Purples',
+                swatches: [
+                    { name: 'Blush Pink', hex: '#F9C5D1' },
+                    { name: 'Coral', hex: '#F87171' },
+                    { name: 'Salmon', hex: '#FA8072' },
+                    { name: 'Crimson', hex: '#DC2626' },
+                    { name: 'Burgundy', hex: '#722F37' },
+                    { name: 'Maroon', hex: '#581C24' },
+                    { name: 'Lavender', hex: '#C4B5FD' },
+                    { name: 'Plum', hex: '#6B21A8' }
+                ]
+            },
+            {
+                group: 'Warm Earth & Metallics',
+                swatches: [
+                    { name: 'Sand / Khaki', hex: '#D6C7B2' },
+                    { name: 'Camel', hex: '#C19A6B' },
+                    { name: 'Tan', hex: '#B88655' },
+                    { name: 'Cognac', hex: '#9A4620' },
+                    { name: 'Rust / Terracotta', hex: '#C85A32' },
+                    { name: 'Mustard', hex: '#D4A017' },
+                    { name: 'Gold', hex: '#EAB308' },
+                    { name: 'Silver', hex: '#CBD5E1' }
+                ]
+            }
+        ];
+
+        const ALL_SWATCHES = COLOR_GROUPS.flatMap(g => g.swatches);
+
+        const PATTERNS = [
+            { id: 'solid', label: 'Solid', busyness: 0 },
+            { id: 'denim', label: 'Denim / Twill', busyness: 0.5 },
+            { id: 'leather', label: 'Leather / Suede', busyness: 0.5 },
+            { id: 'striped', label: 'Striped', busyness: 2 },
+            { id: 'plaid', label: 'Plaid / Check', busyness: 2.5 }
+        ];
+
+        // Formality Scale: 1 (Athletic/Lounge) -> 2 (Casual) -> 3 (Smart Casual) -> 4 (Business/Evening Formal)
+        const GARMENT_CATALOG = {
+            hat: {
+                label: 'Hat',
+                required: false,
+                items: [
+                    { id: 'none', name: 'No Hat', gender: ['all', 'mens', 'womens'], formality: 0 },
+                    { id: 'baseball_cap', name: 'Baseball Cap', gender: ['all', 'mens', 'womens'], formality: 1.5 },
+                    { id: 'beanie', name: 'Knit Beanie', gender: ['all', 'mens', 'womens'], formality: 1.5 },
+                    { id: 'fedora', name: 'Fedora', gender: ['all', 'mens', 'womens'], formality: 3.3 },
+                    { id: 'bucket_hat', name: 'Bucket Hat', gender: ['all', 'mens', 'womens'], formality: 1.6 },
+                    { id: 'sun_hat', name: 'Wide-Brim Sun Hat', gender: ['all', 'womens'], formality: 2.8 },
+                    { id: 'flat_cap', name: 'Flat Cap / Newsboy', gender: ['all', 'mens', 'womens'], formality: 2.9 }
+                ]
+            },
+            top: {
+                label: 'Top',
+                required: true,
+                items: [
+                    { id: 'tshirt', name: 'Crewneck T-Shirt', gender: ['all', 'mens', 'womens'], formality: 1.8 },
+                    { id: 'vneck', name: 'V-Neck Tee', gender: ['all', 'mens', 'womens'], formality: 1.9 },
+                    { id: 'polo', name: 'Polo Shirt', gender: ['all', 'mens', 'womens'], formality: 2.5 },
+                    { id: 'button_down', name: 'Oxford Button-Down', gender: ['all', 'mens', 'womens'], formality: 3.2 },
+                    { id: 'flannel', name: 'Flannel Shirt', gender: ['all', 'mens', 'womens'], formality: 2.1 },
+                    { id: 'hoodie', name: 'Hoodie / Sweatshirt', gender: ['all', 'mens', 'womens'], formality: 1.3 },
+                    { id: 'sweater', name: 'Crewneck Sweater', gender: ['all', 'mens', 'womens'], formality: 2.8 },
+                    { id: 'turtleneck', name: 'Turtleneck', gender: ['all', 'mens', 'womens'], formality: 3.3 },
+                    { id: 'blazer', name: 'Blazer / Sport Coat', gender: ['all', 'mens', 'womens'], formality: 4.0 },
+                    { id: 'denim_jacket', name: 'Denim Jacket', gender: ['all', 'mens', 'womens'], formality: 2.2 },
+                    { id: 'leather_jacket', name: 'Leather Jacket', gender: ['all', 'mens', 'womens'], formality: 2.7 },
+                    { id: 'blouse', name: 'Silk Blouse', gender: ['all', 'womens'], formality: 3.5 },
+                    { id: 'crop_top', name: 'Crop Top', gender: ['all', 'womens'], formality: 1.8 },
+                    { id: 'cardigan', name: 'Cardigan', gender: ['all', 'mens', 'womens'], formality: 2.7 }
+                ]
+            },
+            bottom: {
+                label: 'Bottom',
+                required: true,
+                items: [
+                    { id: 'chinos', name: 'Chino Pants', gender: ['all', 'mens', 'womens'], formality: 3.0 },
+                    { id: 'trousers', name: 'Dress Trousers', gender: ['all', 'mens', 'womens'], formality: 4.0 },
+                    { id: 'jeans', name: 'Straight Jeans', gender: ['all', 'mens', 'womens'], formality: 2.1 },
+                    { id: 'slim_jeans', name: 'Slim / Skinny Jeans', gender: ['all', 'mens', 'womens'], formality: 2.2 },
+                    { id: 'cargo_pants', name: 'Cargo Pants', gender: ['all', 'mens', 'womens'], formality: 1.7 },
+                    { id: 'joggers', name: 'Joggers', gender: ['all', 'mens', 'womens'], formality: 1.2 },
+                    { id: 'chino_shorts', name: 'Chino Shorts', gender: ['all', 'mens', 'womens'], formality: 2.2 },
+                    { id: 'denim_shorts', name: 'Denim Shorts', gender: ['all', 'mens', 'womens'], formality: 1.6 },
+                    { id: 'midi_skirt', name: 'Midi Skirt', gender: ['all', 'womens'], formality: 3.3 },
+                    { id: 'mini_skirt', name: 'Mini / Pleated Skirt', gender: ['all', 'womens'], formality: 2.4 },
+                    { id: 'wide_leg', name: 'Wide-Leg Trousers', gender: ['all', 'womens', 'mens'], formality: 3.6 }
+                ]
+            },
+            shoes: {
+                label: 'Shoes',
+                required: true,
+                items: [
+                    { id: 'white_sneakers', name: 'Low-Top Sneakers', gender: ['all', 'mens', 'womens'], formality: 2.2 },
+                    { id: 'hightop_sneakers', name: 'High-Top Sneakers', gender: ['all', 'mens', 'womens'], formality: 1.8 },
+                    { id: 'loafers', name: 'Leather Loafers', gender: ['all', 'mens', 'womens'], formality: 3.5 },
+                    { id: 'derby_shoes', name: 'Oxford Dress Shoes', gender: ['all', 'mens', 'womens'], formality: 4.0 },
+                    { id: 'chelsea_boots', name: 'Chelsea Boots', gender: ['all', 'mens', 'womens'], formality: 3.3 },
+                    { id: 'combat_boots', name: 'Lace-Up Work / Combat Boots', gender: ['all', 'mens', 'womens'], formality: 2.4 },
+                    { id: 'heels', name: 'Block Heels', gender: ['all', 'womens'], formality: 3.9 },
+                    { id: 'sandals', name: 'Strappy Sandals', gender: ['all', 'mens', 'womens'], formality: 2.0 },
+                    { id: 'ballet_flats', name: 'Ballet Flats', gender: ['all', 'womens'], formality: 3.0 }
+                ]
+            },
+            accessory: {
+                label: 'Accessory',
+                required: false,
+                items: [
+                    { id: 'none', name: 'No Accessory', gender: ['all', 'mens', 'womens'], formality: 0 },
+                    { id: 'leather_belt', name: 'Leather Belt', gender: ['all', 'mens', 'womens'], formality: 3.0 },
+                    { id: 'dress_watch', name: 'Dress Watch', gender: ['all', 'mens', 'womens'], formality: 3.2 },
+                    { id: 'sunglasses', name: 'Sunglasses', gender: ['all', 'mens', 'womens'], formality: 2.2 },
+                    { id: 'scarf', name: 'Silk Scarf / Necktie', gender: ['all', 'mens', 'womens'], formality: 3.5 },
+                    { id: 'crossbody_bag', name: 'Crossbody Bag', gender: ['all', 'mens', 'womens'], formality: 2.5 },
+                    { id: 'tote_bag', name: 'Tote Bag', gender: ['all', 'womens', 'mens'], formality: 2.7 },
+                    { id: 'statement_necklace', name: 'Statement Necklace', gender: ['all', 'womens'], formality: 3.3 }
+                ]
+            }
+        };
+
+        // =========================================================================
+        // 2. APPLICATION STATE
+        // =========================================================================
+
+        let state = {
+            gender: 'all',
+            outfit: {
+                hat: { item: 'none', color: '#1E3A5F', colorName: 'Classic Navy', pattern: 'solid' },
+                top: { item: 'button_down', color: '#FFFFFF', colorName: 'Crisp White', pattern: 'solid' },
+                bottom: { item: 'chinos', color: '#D6C7B2', colorName: 'Sand / Khaki', pattern: 'solid' },
+                shoes: { item: 'loafers', color: '#9A4620', colorName: 'Cognac', pattern: 'leather' },
+                accessory: { item: 'leather_belt', color: '#9A4620', colorName: 'Cognac', pattern: 'leather' }
+            },
+            savedLooks: []
+        };
+
+        // =========================================================================
+        // 3. COLOR THEORY, CUSTOM HEX NAMING & STYLING ENGINE
+        // =========================================================================
+
+        function hexToHSL(H) {
+            let r = 0, g = 0, b = 0;
+            if (H.length === 4) {
+                r = "0x" + H[1] + H[1];
+                g = "0x" + H[2] + H[2];
+                b = "0x" + H[3] + H[3];
+            } else if (H.length === 7) {
+                r = "0x" + H[1] + H[2];
+                g = "0x" + H[3] + H[4];
+                b = "0x" + H[5] + H[6];
+            }
+            r /= 255; g /= 255; b /= 255;
+            let cmin = Math.min(r,g,b), cmax = Math.max(r,g,b), delta = cmax - cmin;
+            let h = 0, s = 0, l = 0;
+
+            if (delta === 0) h = 0;
+            else if (cmax === r) h = ((g - b) / delta) % 6;
+            else if (cmax === g) h = (b - r) / delta + 2;
+            else h = (r - g) / delta + 4;
+
+            h = Math.round(h * 60);
+            if (h < 0) h += 360;
+            l = (cmax + cmin) / 2;
+            s = delta === 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+            s = +(s * 100).toFixed(1);
+            l = +(l * 100).toFixed(1);
+
+            return { h, s, l };
+        }
+
+        // Smart descriptive naming for arbitrary custom hex colors
+        function describeCustomHex(hex) {
+            const exact = ALL_SWATCHES.find(sw => sw.hex.toUpperCase() === hex.toUpperCase());
+            if (exact) return exact.name;
+
+            const { h, s, l } = hexToHSL(hex);
+            if (l >= 94) return 'Custom Snow White';
+            if (l <= 11) return 'Custom Obsidian';
+            if (s <= 12) {
+                if (l > 75) return 'Custom Light Silver';
+                if (l > 45) return 'Custom Slate Gray';
+                return 'Custom Deep Charcoal';
+            }
+
+            let tone = '';
+            if (l >= 78) tone = 'Pastel ';
+            else if (l <= 28) tone = 'Deep ';
+            else if (s <= 35) tone = 'Muted ';
+            else if (s >= 78) tone = 'Vibrant ';
+
+            let hueName = 'Neutral';
+            if (h < 15 || h >= 345) hueName = l < 35 ? 'Burgundy' : 'Red';
+            else if (h < 35) hueName = l < 42 ? 'Brown' : (s < 45 ? 'Tan' : 'Rust Orange');
+            else if (h < 52) hueName = l > 70 ? 'Cream' : (s < 45 ? 'Khaki' : 'Gold');
+            else if (h < 70) hueName = 'Yellow';
+            else if (h < 155) hueName = s < 40 ? 'Sage Green' : 'Green';
+            else if (h < 190) hueName = 'Teal';
+            else if (h < 250) hueName = l < 32 ? 'Navy' : 'Blue';
+            else if (h < 290) hueName = l > 68 ? 'Lavender' : 'Purple';
+            else if (h < 345) hueName = l > 68 ? 'Blush Pink' : 'Magenta';
+
+            return `Custom ${tone}${hueName}`;
+        }
+
+        function classifyColor(hex) {
+            const hsl = hexToHSL(hex);
+            const isAchromatic = hsl.s <= 14 || hsl.l >= 93 || hsl.l <= 13;
+            const isNavy = (hsl.h >= 200 && hsl.h <= 238 && hsl.l <= 30 && hsl.s <= 62);
+            const isKhakiOrBrown = (hsl.h >= 20 && hsl.h <= 46 && hsl.s <= 52);
+            const isDenim = (hsl.h >= 198 && hsl.h <= 220 && hsl.s >= 25 && hsl.s <= 58 && hsl.l >= 32 && hsl.l <= 55);
+
+            const isNeutral = isAchromatic || isNavy || isKhakiOrBrown;
+            return {
+                hex,
+                ...hsl,
+                isNeutral,
+                isNavy,
+                isBlack: hsl.l <= 15 && hsl.s <= 20,
+                isDenim
+            };
+        }
+
+        function hueDistance(h1, h2) {
+            const diff = Math.abs(h1 - h2);
+            return Math.min(diff, 360 - diff);
+        }
+
+        function evaluateOutfit() {
+            const activeSlots = ['top', 'bottom', 'shoes'];
+            if (state.outfit.hat.item !== 'none') activeSlots.unshift('hat');
+            if (state.outfit.accessory.item !== 'none') activeSlots.push('accessory');
+
+            const analyzedPieces = activeSlots.map(slot => {
+                const selection = state.outfit[slot];
+                const meta = GARMENT_CATALOG[slot].items.find(i => i.id === selection.item) || GARMENT_CATALOG[slot].items[0];
+                const colorInfo = classifyColor(selection.color);
+                const patternInfo = PATTERNS.find(p => p.id === selection.pattern) || PATTERNS[0];
+                return {
+                    slot,
+                    slotLabel: GARMENT_CATALOG[slot].label,
+                    item: selection.item,
+                    itemName: meta.name,
+                    formality: meta.formality,
+                    colorName: selection.colorName,
+                    color: colorInfo,
+                    pattern: patternInfo
+                };
+            });
+
+            let colorScore = 95;
+            let styleScore = 96;
+            let patternScore = 100;
+            let harmonyType = 'Balanced Neutral Palette';
+            const positives = [];
+            const warnings = [];
+
+            // --- 1. COLOR HARMONY ANALYSIS ---
+            const chromaticPieces = analyzedPieces.filter(p => !p.color.isNeutral);
+
+            if (chromaticPieces.length === 0) {
+                const lightnessValues = analyzedPieces.map(p => p.color.l);
+                const contrast = Math.max(...lightnessValues) - Math.min(...lightnessValues);
+                if (contrast >= 35) {
+                    harmonyType = 'High-Contrast Monochrome / Neutrals';
+                    colorScore = 98;
+                    positives.push('Clean tonal contrast between your neutrals creates a sharp, effortless silhouette.');
+                } else {
+                    harmonyType = 'Tonal Neutral Layering';
+                    colorScore = 88;
+                    positives.push('Soft tonal neutrals look refined; adding a darker or brighter accent piece could add extra depth.');
+                }
+            } else if (chromaticPieces.length === 1) {
+                harmonyType = `Neutral Base + ${chromaticPieces[0].colorName} Pop`;
+                colorScore = 96;
+                positives.push(`Anchoring your ${chromaticPieces[0].colorName.toLowerCase()} ${chromaticPieces[0].itemName.toLowerCase()} with versatile neutrals keeps the look cohesive.`);
+            } else {
+                const c1 = chromaticPieces[0];
+                const c2 = chromaticPieces[1];
+                const dist = hueDistance(c1.color.h, c2.color.h);
+
+                if (chromaticPieces.length >= 3) {
+                    const c3 = chromaticPieces[2];
+                    const dist23 = hueDistance(c2.color.h, c3.color.h);
+                    if (dist > 25 && dist23 > 25) {
+                        colorScore -= 24;
+                        harmonyType = 'Competing Multi-Hue Palette';
+                        warnings.push(`Too many bold colors competing (${c1.colorName}, ${c2.colorName}, and ${c3.colorName}). Try swapping one to a neutral like white, navy, or oatmeal.`);
+                    }
+                }
+
+                if (dist <= 18) {
+                    harmonyType = 'Monochromatic Tonal';
+                    colorScore = Math.min(colorScore, 93);
+                    positives.push(`Pairing shades within the same color family (${c1.colorName} & ${c2.colorName}) creates an elongated, intentional look.`);
+                } else if (dist > 18 && dist <= 48) {
+                    harmonyType = 'Analogous Color Harmony';
+                    colorScore = Math.min(colorScore, 94);
+                    positives.push(`${c1.colorName} and ${c2.colorName} sit side-by-side on the color wheel, creating smooth visual flow.`);
+                } else if (dist >= 150 && dist <= 180) {
+                    harmonyType = 'Complementary Contrast';
+                    if (c1.color.s > 65 && c2.color.s > 65) {
+                        colorScore -= 14;
+                        warnings.push(`${c1.colorName} and ${c2.colorName} are direct opposites at high saturation—softening one shade will feel less jarring.`);
+                    } else {
+                        colorScore = Math.min(colorScore, 92);
+                        positives.push(`Balanced complementary pairing between ${c1.colorName} and ${c2.colorName}.`);
+                    }
+                } else if (dist >= 110 && dist < 150) {
+                    harmonyType = 'Triadic / Split Accent';
+                    if (c1.color.s > 60 && c2.color.s > 60) {
+                        colorScore -= 16;
+                        warnings.push(`${c1.colorName} and ${c2.colorName} clash slightly in undertone. Grounding one with denim, slate gray, or ivory will balance the outfit.`);
+                    } else {
+                        colorScore -= 6;
+                    }
+                } else {
+                    if (c1.color.s > 55 && c2.color.s > 55) {
+                        colorScore -= 18;
+                        harmonyType = 'High-Tension Color Clash';
+                        warnings.push(`${c1.colorName} and ${c2.colorName} have competing undertones. Consider switching your ${c2.slotLabel.toLowerCase()} to a neutral.`);
+                    } else {
+                        harmonyType = 'Muted Eclectic Mix';
+                        colorScore -= 5;
+                    }
+                }
+            }
+
+            const top = analyzedPieces.find(p => p.slot === 'top');
+            const bottom = analyzedPieces.find(p => p.slot === 'bottom');
+            const shoes = analyzedPieces.find(p => p.slot === 'shoes');
+            const acc = analyzedPieces.find(p => p.slot === 'accessory');
+
+            // Rule: Navy + Black check
+            const hasNavy = analyzedPieces.some(p => p.color.isNavy);
+            const hasBlack = analyzedPieces.some(p => p.color.isBlack);
+            if (hasNavy && hasBlack) {
+                colorScore -= 10;
+                warnings.push('Navy and jet black are very close in depth—ensure clear texture contrast or swap black shoes/belt for cognac brown or crisp white.');
+            }
+
+            // Rule: Denim on Denim check
+            const topIsDenim = top.pattern.id === 'denim' || top.item === 'denim_jacket';
+            const bottomIsDenim = bottom.pattern.id === 'denim' || bottom.item === 'jeans' || bottom.item === 'slim_jeans' || bottom.item === 'denim_shorts';
+            if (topIsDenim && bottomIsDenim) {
+                if (Math.abs(top.color.l - bottom.color.l) < 15) {
+                    colorScore -= 12;
+                    warnings.push('Matching denim washes top and bottom can look uniform—try contrasting a light sky-blue jacket with dark midnight jeans.');
+                } else {
+                    positives.push('Great tonal contrast between your upper and lower denim washes.');
+                }
+            }
+
+            // Rule: Belt & Shoes leather coordination
+            if (acc && acc.item === 'leather_belt') {
+                const shoeIsBrown = shoes.color.h >= 15 && shoes.color.h <= 45 && shoes.color.l < 58 && shoes.color.s > 15;
+                const beltIsBrown = acc.color.h >= 15 && acc.color.h <= 45 && acc.color.l < 58 && acc.color.s > 15;
+                if ((shoes.color.isBlack && beltIsBrown) || (shoeIsBrown && acc.color.isBlack)) {
+                    colorScore -= 10;
+                    warnings.push('Classic styling rule: match your leather belt tone closely to your shoes (brown/cognac with brown, black with black).');
+                } else if (hueDistance(shoes.color.h, acc.color.h) <= 22 && Math.abs(shoes.color.l - acc.color.l) <= 22) {
+                    colorScore = Math.min(100, colorScore + 3);
+                    positives.push('Coordinating your belt and shoe tones ties the entire outfit together seamlessly.');
+                }
+            }
+
+            // --- 2. STYLE & FORMALITY COHESION ---
+            const corePieces = [top, bottom, shoes];
+            const formalities = corePieces.map(p => p.formality);
+            const maxF = Math.max(...formalities);
+            const minF = Math.min(...formalities);
+            const spread = maxF - minF;
+
+            if (spread >= 2.2) {
+                styleScore -= Math.round((spread - 1.5) * 18);
+                const mostFormal = corePieces.find(p => p.formality === maxF);
+                const leastFormal = corePieces.find(p => p.formality === minF);
+                warnings.push(`Formality mismatch: your ${mostFormal.itemName.toLowerCase()} feels too dressed up for ${leastFormal.itemName.toLowerCase()}.`);
+            } else if (spread >= 1.2 && spread < 2.2) {
+                styleScore = 92;
+                positives.push('Well-balanced Smart-Casual mix—blending relaxed and tailored pieces feels modern and intentional.');
+            } else {
+                styleScore = 98;
+                positives.push(`Consistent ${maxF >= 3.2 ? 'tailored/elevated' : 'relaxed everyday'} dress code across top, bottom, and footwear.`);
+            }
+
+            // Hat Formality Check
+            const hat = analyzedPieces.find(p => p.slot === 'hat');
+            if (hat) {
+                if (hat.item === 'baseball_cap' && maxF >= 3.8) {
+                    styleScore -= 12;
+                    warnings.push('A sporty baseball cap clashes with formal tailoring—unless going for high-low streetwear, consider removing the hat.');
+                } else if (hat.item === 'fedora' && maxF <= 1.8) {
+                    styleScore -= 12;
+                    warnings.push('A structured fedora feels overdressed alongside casual tees or joggers.');
+                }
+            }
+
+            // --- 3. PATTERN & TEXTURE BALANCE ---
+            const busyPieces = analyzedPieces.filter(p => p.pattern.busyness >= 2);
+            if (busyPieces.length >= 2) {
+                patternScore -= 28;
+                warnings.push(`Pattern clash alert: combining ${busyPieces[0].pattern.label.toLowerCase()} ${busyPieces[0].slotLabel.toLowerCase()} with ${busyPieces[1].pattern.label.toLowerCase()} ${busyPieces[1].slotLabel.toLowerCase()} competes for attention.`);
+            } else if (busyPieces.length === 1) {
+                patternScore = 98;
+                positives.push(`Your ${busyPieces[0].pattern.label.toLowerCase()} ${busyPieces[0].itemName.toLowerCase()} acts as a great focal point against solid pieces.`);
+            } else {
+                const hasTexture = analyzedPieces.some(p => p.pattern.busyness === 0.5);
+                if (hasTexture) {
+                    patternScore = 100;
+                    positives.push('Subtle material textures (denim, leather, or twill) add rich visual depth without visual clutter.');
+                }
+            }
+
+            colorScore = Math.max(35, Math.min(100, colorScore));
+            styleScore = Math.max(35, Math.min(100, styleScore));
+            patternScore = Math.max(40, Math.min(100, patternScore));
+            const overall = Math.round((colorScore * 0.48) + (styleScore * 0.34) + (patternScore * 0.18));
+
+            let verdict = { label: 'Runway Ready', bg: 'bg-emerald-50', text: 'text-emerald-800', border: 'border-emerald-200', dot: 'bg-emerald-500' };
+            if (overall >= 88) {
+                verdict = { label: 'Runway Ready', bg: 'bg-emerald-50', text: 'text-emerald-800', border: 'border-emerald-200', dot: 'bg-emerald-500' };
+            } else if (overall >= 74) {
+                verdict = { label: 'Solid Everyday Fit', bg: 'bg-sky-50', text: 'text-sky-800', border: 'border-sky-200', dot: 'bg-sky-500' };
+            } else if (overall >= 58) {
+                verdict = { label: 'Needs a Tweak', bg: 'bg-amber-50', text: 'text-amber-800', border: 'border-amber-200', dot: 'bg-amber-500' };
+            } else {
+                verdict = { label: 'Style & Color Clash', bg: 'bg-rose-50', text: 'text-rose-800', border: 'border-rose-200', dot: 'bg-rose-500' };
+            }
+
+            const editorial = generateEditorialWriteup({
+                overall,
+                harmonyType,
+                analyzedPieces,
+                top,
+                bottom,
+                shoes,
+                hat,
+                acc,
+                chromaticPieces,
+                avgFormality: (top.formality + bottom.formality + shoes.formality) / 3,
+                spread,
+                warnings
+            });
+
+            return {
+                overall,
+                colorScore,
+                styleScore,
+                patternScore,
+                harmonyType,
+                verdict,
+                positives,
+                warnings,
+                analyzedPieces,
+                editorial
+            };
+        }
+
+        // Generates a unique editorial title, narrative explanation, and occasion tags for every outfit
+        function generateEditorialWriteup(ctx) {
+            const { overall, harmonyType, top, bottom, shoes, hat, acc, chromaticPieces, avgFormality, spread, warnings } = ctx;
+
+            const fmtItem = (piece) => {
+                const patPrefix = (piece.pattern.id !== 'solid' && !piece.itemName.toLowerCase().includes(piece.pattern.id))
+                    ? `${piece.pattern.label.toLowerCase()} `
+                    : '';
+                return `${piece.colorName.toLowerCase()} ${patPrefix}${piece.itemName.toLowerCase()}`;
+            };
+
+            // 1. Dynamic Editorial Look Title based on formality, color story & hero garments
+            let vibeAdj = 'Modern';
+            if (avgFormality >= 3.5) vibeAdj = 'Sartorial';
+            else if (avgFormality >= 2.8) vibeAdj = 'Tailored';
+            else if (avgFormality >= 2.1) vibeAdj = 'Off-Duty';
+            else vibeAdj = 'Street-Ready';
+
+            let colorMotif = 'Neutral';
+            if (chromaticPieces.length === 0) {
+                const allDark = [top, bottom, shoes].every(p => p.color.l < 35);
+                const allLight = [top, bottom, shoes].every(p => p.color.l > 68);
+                colorMotif = allDark ? 'Noir' : (allLight ? 'Alabaster' : 'Monochrome');
+            } else if (chromaticPieces.length === 1) {
+                colorMotif = chromaticPieces[0].colorName.replace('Custom ', '');
+            } else {
+                colorMotif = `${chromaticPieces[0].colorName.replace('Custom ', '')} & ${chromaticPieces[1].colorName.replace('Custom ', '')}`;
+            }
+
+            let archetype = 'Edit';
+            if (top.item === 'blazer') archetype = 'Executive';
+            else if (top.item === 'leather_jacket') archetype = 'Rebel';
+            else if (top.item === 'denim_jacket' || bottom.item.includes('jeans')) archetype = 'Americana';
+            else if (top.item === 'blouse' || bottom.item.includes('skirt')) archetype = 'Chic';
+            else if (top.item === 'sweater' || top.item === 'turtleneck' || top.item === 'cardigan') archetype = 'Knitwear';
+            else if (top.item === 'hoodie' || bottom.item === 'joggers') archetype = 'Athleisure';
+            else if (top.item === 'button_down' || top.item === 'polo') archetype = 'Classic';
+
+            const title = `The ${vibeAdj} ${colorMotif} ${archetype}`;
+
+            // 2. Opening Sentence: Silhouette & Hero Garment Synergy
+            let sentence1 = '';
+            if (avgFormality >= 3.4) {
+                sentence1 = `Built around a sharp ${fmtItem(top)} paired with ${fmtItem(bottom)}, this ensemble projects poised, tailored authority from top to bottom.`;
+            } else if (spread >= 1.2 && spread < 2.2) {
+                sentence1 = `This smart-casual pairing balances the structure of your ${fmtItem(top)} against the relaxed ease of ${fmtItem(bottom)} for an effortless high-low silhouette.`;
+            } else if (avgFormality >= 2.2) {
+                sentence1 = `A versatile everyday formula, pairing your ${fmtItem(top)} with ${fmtItem(bottom)} strikes an easygoing yet put-together rhythm.`;
+            } else {
+                sentence1 = `Rooted in laid-back comfort, your ${fmtItem(top)} and ${fmtItem(bottom)} create an approachable, street-inspired foundation.`;
+            }
+
+            // 3. Middle Sentence: Color Story & Visual Weight Explanation
+            let sentence2 = '';
+            if (chromaticPieces.length === 0) {
+                sentence2 = `Working within a ${harmonyType.toLowerCase()} palette, the interplay of light and shadow across your fabrics lets texture and cut do the heavy lifting without needing loud hues.`;
+            } else if (chromaticPieces.length === 1) {
+                const hero = chromaticPieces[0];
+                sentence2 = `Color-wise, your ${hero.colorName.toLowerCase()} ${hero.itemName.toLowerCase()} acts as the deliberate focal point, while surrounding neutral tones keep the visual balance grounded and refined.`;
+            } else if (overall >= 74) {
+                sentence2 = `Through a ${harmonyType.toLowerCase()} relationship, your ${chromaticPieces[0].colorName.toLowerCase()} and ${chromaticPieces[1].colorName.toLowerCase()} tones converse naturally rather than competing for the eye.`;
+            } else {
+                sentence2 = `Right now, your ${chromaticPieces[0].colorName.toLowerCase()} and ${chromaticPieces[1].colorName.toLowerCase()} pieces pull visual weight in different directions—softening one piece toward a classic neutral will unlock much smoother flow.`;
+            }
+
+            // 4. Closing Sentence: Footwear, Hat & Accessory Finishing Touches
+            const finishingParts = [`grounding the stance with ${fmtItem(shoes)}`];
+            if (hat) finishingParts.push(`topping the silhouette with a ${fmtItem(hat)}`);
+            if (acc) finishingParts.push(`finishing with a ${fmtItem(acc)}`);
+
+            let sentence3 = '';
+            if (finishingParts.length === 1) {
+                sentence3 = `Finally, ${finishingParts[0]} anchors the proportions cleanly${warnings.length > 0 && overall < 74 ? '—though a quick tweak below will elevate the cohesion even further' : ''}.`;
+            } else if (finishingParts.length === 2) {
+                sentence3 = `The look comes together by ${finishingParts[0]} and ${finishingParts[1]} for a complete, intentional finish.`;
+            } else {
+                sentence3 = `Every detail is accounted for by ${finishingParts[0]}, ${finishingParts[1]}, and ${finishingParts[2]}.`;
+            }
+
+            const narrative = `${sentence1} ${sentence2} ${sentence3}`;
+
+            // 5. Recommended Occasions Pills
+            let occasions = [];
+            if (avgFormality >= 3.5) {
+                occasions = ['Dinner Date', 'Creative Office', 'Evening Cocktails'];
+            } else if (avgFormality >= 2.7) {
+                occasions = ['Smart-Casual Friday', 'Weekend Brunch', 'Gallery & Coffee'];
+            } else if (avgFormality >= 2.0) {
+                occasions = ['City Errands', 'Casual Hangout', 'Travel Day'];
+            } else {
+                occasions = ['Off-Duty Lounging', 'Coffee Run', 'Streetwear Casual'];
+            }
+            if (bottom.item.includes('shorts') || shoes.item === 'sandals' || hat?.item === 'sun_hat') {
+                occasions[0] = 'Warm-Weather Resort';
+            }
+
+            return { title, narrative, occasions };
+        }
+
+        // =========================================================================
+        // 4. CUSTOM CARTOON VECTOR GARMENT ILLUSTRATION ENGINE
+        // =========================================================================
+
+        function buildSvgPatternDefs(uid, patternId, hex) {
+            const hsl = hexToHSL(hex);
+            const isDark = hsl.l < 45;
+            const stripeColor = isDark ? 'rgba(255,255,255,0.22)' : 'rgba(24,24,27,0.16)';
+            const subStripe = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(24,24,27,0.09)';
+
+            if (patternId === 'striped') {
+                return `
+                    <defs>
+                        <pattern id="${uid}" width="10" height="10" patternUnits="userSpaceOnUse">
+                            <rect width="10" height="10" fill="${hex}"/>
+                            <rect x="0" y="0" width="10" height="3.2" fill="${stripeColor}"/>
+                        </pattern>
+                    </defs>
+                `;
+            }
+            if (patternId === 'plaid') {
+                return `
+                    <defs>
+                        <pattern id="${uid}" width="14" height="14" patternUnits="userSpaceOnUse">
+                            <rect width="14" height="14" fill="${hex}"/>
+                            <rect x="0" y="0" width="14" height="4" fill="${stripeColor}"/>
+                            <rect x="0" y="0" width="4" height="14" fill="${stripeColor}"/>
+                            <rect x="7" y="0" width="1.5" height="14" fill="${subStripe}"/>
+                            <rect x="0" y="7" width="14" height="1.5" fill="${subStripe}"/>
+                        </pattern>
+                    </defs>
+                `;
+            }
+            if (patternId === 'denim') {
+                return `
+                    <defs>
+                        <pattern id="${uid}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+                            <rect width="6" height="6" fill="${hex}"/>
+                            <line x1="0" y1="0" x2="0" y2="6" stroke="${subStripe}" stroke-width="1.5"/>
+                        </pattern>
+                    </defs>
+                `;
+            }
+            if (patternId === 'leather') {
+                return `
+                    <defs>
+                        <linearGradient id="${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="${hex}"/>
+                            <stop offset="35%" stop-color="${hex}"/>
+                            <stop offset="50%" stop-color="${isDark ? '#ffffff33' : '#ffffff77'}"/>
+                            <stop offset="68%" stop-color="${hex}"/>
+                            <stop offset="100%" stop-color="${hex}"/>
+                        </linearGradient>
+                    </defs>
+                `;
+            }
+            return `
+                <defs>
+                    <pattern id="${uid}" width="10" height="10" patternUnits="userSpaceOnUse">
+                        <rect width="10" height="10" fill="${hex}"/>
+                    </pattern>
+                </defs>
+            `;
+        }
+
+        function renderGarmentCartoonSVG(slotKey, itemId, hex, patternId, uniquePrefix = 'main') {
+            if (!itemId || itemId === 'none') {
+                return `<svg viewBox="0 0 120 100" class="w-full h-full opacity-35"><circle cx="60" cy="50" r="24" fill="none" stroke="#78716c" stroke-width="2" stroke-dasharray="4 4"/><line x1="48" y1="50" x2="72" y2="50" stroke="#78716c" stroke-width="2" stroke-linecap="round"/></svg>`;
+            }
+
+            const uid = `pat_${uniquePrefix}_${slotKey}_${itemId}`;
+            const defs = buildSvgPatternDefs(uid, patternId, hex);
+            const fill = `url(#${uid})`;
+            const hsl = hexToHSL(hex);
+            const isVeryDark = hsl.l < 24;
+            const stroke = '#1c1917';
+            const detailStroke = isVeryDark ? '#78716c' : '#1c1917';
+            const shade = 'rgba(0,0,0,0.13)';
+            const highlight = 'rgba(255,255,255,0.22)';
+
+            // --- HATS ---
+            if (slotKey === 'hat') {
+                switch (itemId) {
+                    case 'baseball_cap':
+                        return `<svg viewBox="0 0 140 85" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M35 52 C35 24, 105 24, 105 52 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.6" stroke-linejoin="round"/>
+                            <path d="M70 25 C58 32, 55 44, 55 52 M70 25 C82 32, 85 44, 85 52" fill="none" stroke="${detailStroke}" stroke-width="1.4" opacity="0.7"/>
+                            <circle cx="70" cy="23" r="3" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
+                            <path d="M35 51 Q70 43 105 51 L122 59 Q92 66 56 59 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.6" stroke-linejoin="round"/>
+                            <path d="M58 55 Q88 61 116 57" fill="none" stroke="${detailStroke}" stroke-width="1.3" stroke-dasharray="3 2"/>
+                        </svg>`;
+                    case 'beanie':
+                        return `<svg viewBox="0 0 140 85" class="w-full h-full drop-shadow-xs">${defs}
+                            <circle cx="70" cy="16" r="8" fill="${fill}" stroke="${stroke}" stroke-width="2.4"/>
+                            <path d="M40 50 C40 24, 100 24, 100 50 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.6"/>
+                            <path d="M55 26 Q52 38 52 48 M70 23 L70 48 M85 26 Q88 38 88 48" fill="none" stroke="${detailStroke}" stroke-width="1.5" opacity="0.65"/>
+                            <rect x="36" y="48" width="68" height="18" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="2.6"/>
+                            <path d="M46 48 V66 M56 48 V66 M66 48 V66 M76 48 V66 M86 48 V66 M94 48 V66" stroke="${detailStroke}" stroke-width="1.4" opacity="0.6"/>
+                        </svg>`;
+                    case 'fedora':
+                        return `<svg viewBox="0 0 140 85" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M46 48 L51 23 Q70 29 89 23 L94 48 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.6" stroke-linejoin="round"/>
+                            <rect x="46.5" y="41" width="47" height="7" fill="#1c1917"/>
+                            <ellipse cx="70" cy="51" rx="54" ry="11" fill="${fill}" stroke="${stroke}" stroke-width="2.6"/>
+                            <path d="M24 51 Q70 59 116 51" fill="none" stroke="${detailStroke}" stroke-width="1.4" opacity="0.6"/>
+                        </svg>`;
+                    case 'bucket_hat':
+                        return `<svg viewBox="0 0 140 85" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M44 48 L49 24 Q70 21 91 24 L96 48 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.6" stroke-linejoin="round"/>
+                            <path d="M44 48 L26 61 Q70 68 114 61 L96 48 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.6" stroke-linejoin="round"/>
+                            <path d="M33 57 Q70 63 107 57" fill="none" stroke="${detailStroke}" stroke-width="1.4" stroke-dasharray="3 2"/>
+                        </svg>`;
+                    case 'sun_hat':
+                        return `<svg viewBox="0 0 140 85" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M48 48 C48 25, 92 25, 92 48 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.6"/>
+                            <ellipse cx="70" cy="51" rx="62" ry="12" fill="${fill}" stroke="${stroke}" stroke-width="2.6"/>
+                            <rect x="48" y="42" width="44" height="6" fill="#78350f"/>
+                            <path d="M18 51 Q70 60 122 51" fill="none" stroke="${detailStroke}" stroke-width="1.3" opacity="0.5"/>
+                        </svg>`;
+                    case 'flat_cap':
+                        return `<svg viewBox="0 0 140 85" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M32 48 C34 27, 94 24, 114 45 C106 54, 52 55, 32 48 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.6" stroke-linejoin="round"/>
+                            <path d="M74 47 L115 47 C112 56, 92 59, 74 54 Z" fill="${shade}" stroke="${stroke}" stroke-width="2.2"/>
+                            <path d="M46 34 Q74 30 100 41" fill="none" stroke="${detailStroke}" stroke-width="1.4" opacity="0.6"/>
+                        </svg>`;
+                }
+            }
+
+            // --- TOPS ---
+            if (slotKey === 'top') {
+                switch (itemId) {
+                    case 'tshirt':
+                        return `<svg viewBox="0 0 160 140" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M56 18 L34 26 L16 54 L36 65 L45 50 L45 124 L115 124 L115 50 L124 65 L144 54 L126 26 L104 18 Q80 31 56 18 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+                            <path d="M56 18 Q80 34 104 18" fill="none" stroke="${detailStroke}" stroke-width="2.4"/>
+                            <path d="M45 117 H115" stroke="${detailStroke}" stroke-width="1.3" stroke-dasharray="3 2" opacity="0.7"/>
+                        </svg>`;
+                    case 'vneck':
+                        return `<svg viewBox="0 0 160 140" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M56 18 L34 26 L16 54 L36 65 L45 50 L45 124 L115 124 L115 50 L124 65 L144 54 L126 26 L104 18 L80 44 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+                            <path d="M54 20 L80 48 L106 20" fill="none" stroke="${detailStroke}" stroke-width="2.2"/>
+                        </svg>`;
+                    case 'polo':
+                        return `<svg viewBox="0 0 160 140" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M56 18 L34 26 L16 54 L36 65 L45 50 L45 124 L115 124 L115 50 L124 65 L144 54 L126 26 L104 18 Q80 28 56 18 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+                            <polygon points="56,18 80,29 66,38" fill="${highlight}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+                            <polygon points="104,18 80,29 94,38" fill="${highlight}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+                            <rect x="76" y="29" width="8" height="26" rx="2" fill="${fill}" stroke="${detailStroke}" stroke-width="1.8"/>
+                            <circle cx="80" cy="37" r="1.6" fill="${detailStroke}"/><circle cx="80" cy="46" r="1.6" fill="${detailStroke}"/>
+                        </svg>`;
+                    case 'button_down':
+                    case 'flannel':
+                        return `<svg viewBox="0 0 160 140" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M56 16 L32 25 L14 96 L32 101 L45 52 L45 125 L115 125 L115 52 L128 101 L146 96 L128 25 L104 16 Q80 26 56 16 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+                            <polygon points="56,16 80,28 64,39" fill="${highlight}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+                            <polygon points="104,16 80,28 96,39" fill="${highlight}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+                            <line x1="80" y1="28" x2="80" y2="125" stroke="${detailStroke}" stroke-width="2"/>
+                            <circle cx="80" cy="44" r="2" fill="${detailStroke}"/><circle cx="80" cy="64" r="2" fill="${detailStroke}"/><circle cx="80" cy="84" r="2" fill="${detailStroke}"/><circle cx="80" cy="104" r="2" fill="${detailStroke}"/>
+                            <rect x="90" y="48" width="16" height="19" rx="2" fill="none" stroke="${detailStroke}" stroke-width="1.6"/>
+                        </svg>`;
+                    case 'hoodie':
+                        return `<svg viewBox="0 0 160 140" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M54 20 C54 6, 106 6, 106 20 L128 28 L145 98 L126 103 L115 56 L115 125 L45 125 L45 56 L34 103 L15 98 L32 28 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+                            <path d="M56 20 Q80 38 104 20" fill="${shade}" stroke="${stroke}" stroke-width="2.4"/>
+                            <line x1="73" y1="30" x2="73" y2="54" stroke="${detailStroke}" stroke-width="2" stroke-linecap="round"/>
+                            <line x1="87" y1="30" x2="87" y2="54" stroke="${detailStroke}" stroke-width="2" stroke-linecap="round"/>
+                            <path d="M56 118 L62 92 H98 L104 118 Z" fill="${shade}" stroke="${detailStroke}" stroke-width="2" stroke-linejoin="round"/>
+                            <rect x="45" y="118" width="70" height="7" fill="${shade}" stroke="${stroke}" stroke-width="2"/>
+                        </svg>`;
+                    case 'sweater':
+                        return `<svg viewBox="0 0 160 140" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M56 18 L32 26 L14 98 L32 103 L45 52 L45 125 L115 125 L115 52 L128 103 L146 98 L128 26 L104 18 Q80 31 56 18 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+                            <path d="M55 19 Q80 35 105 19" fill="none" stroke="${detailStroke}" stroke-width="3"/>
+                            <rect x="45" y="117" width="70" height="8" fill="${shade}" stroke="${stroke}" stroke-width="2"/>
+                            <path d="M55 117 V125 M65 117 V125 M75 117 V125 M85 117 V125 M95 117 V125 M105 117 V125" stroke="${detailStroke}" stroke-width="1.4"/>
+                        </svg>`;
+                    case 'turtleneck':
+                        return `<svg viewBox="0 0 160 140" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M62 8 H98 L102 22 L128 28 L146 98 L128 103 L115 54 L115 125 L45 125 L45 54 L32 103 L14 98 L32 28 L58 22 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+                            <rect x="60" y="14" width="40" height="11" rx="3" fill="${shade}" stroke="${stroke}" stroke-width="2.2"/>
+                            <path d="M68 14 V25 M76 14 V25 M84 14 V25 M92 14 V25" stroke="${detailStroke}" stroke-width="1.3"/>
+                        </svg>`;
+                    case 'blazer':
+                        return `<svg viewBox="0 0 160 140" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M56 16 L30 25 L14 100 L32 105 L45 54 L44 126 L77 126 L80 116 L83 126 L116 126 L115 54 L128 105 L146 100 L130 25 L104 16 L80 68 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+                            <polygon points="62,18 80,68 55,52 62,38 54,34" fill="${highlight}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+                            <polygon points="98,18 80,68 105,52 98,38 106,34" fill="${highlight}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+                            <circle cx="80" cy="78" r="2.6" fill="${detailStroke}"/><circle cx="80" cy="96" r="2.6" fill="${detailStroke}"/>
+                            <rect x="90" y="88" width="18" height="4" fill="${detailStroke}"/>
+                            <rect x="52" y="88" width="18" height="4" fill="${detailStroke}"/>
+                        </svg>`;
+                    case 'denim_jacket':
+                        return `<svg viewBox="0 0 160 140" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M56 16 L31 25 L14 98 L32 103 L45 52 L45 122 L115 122 L115 52 L128 103 L146 98 L129 25 L104 16 Q80 26 56 16 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+                            <polygon points="56,16 80,28 62,38" fill="${highlight}" stroke="${stroke}" stroke-width="2.2"/>
+                            <polygon points="104,16 80,28 98,38" fill="${highlight}" stroke="${stroke}" stroke-width="2.2"/>
+                            <line x1="80" y1="28" x2="80" y2="122" stroke="${detailStroke}" stroke-width="2.2"/>
+                            <path d="M62 38 L66 114 M98 38 L94 114" stroke="#d97706" stroke-width="1.5" stroke-dasharray="3 2"/>
+                            <rect x="52" y="46" width="16" height="18" rx="1" fill="none" stroke="${detailStroke}" stroke-width="1.8"/>
+                            <rect x="92" y="46" width="16" height="18" rx="1" fill="none" stroke="${detailStroke}" stroke-width="1.8"/>
+                            <circle cx="80" cy="46" r="2.3" fill="#d97706"/><circle cx="80" cy="68" r="2.3" fill="#d97706"/><circle cx="80" cy="90" r="2.3" fill="#d97706"/>
+                        </svg>`;
+                    case 'leather_jacket':
+                        return `<svg viewBox="0 0 160 140" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M56 16 L30 25 L14 98 L32 103 L45 52 L45 120 L115 120 L115 52 L128 103 L146 98 L130 25 L104 16 L80 54 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+                            <polygon points="56,16 80,54 53,48" fill="${highlight}" stroke="${stroke}" stroke-width="2.2"/>
+                            <polygon points="104,16 80,54 107,48" fill="${highlight}" stroke="${stroke}" stroke-width="2.2"/>
+                            <line x1="86" y1="48" x2="86" y2="120" stroke="#cbd5e1" stroke-width="2.4" stroke-dasharray="2 1"/>
+                            <line x1="94" y1="68" x2="108" y2="82" stroke="#cbd5e1" stroke-width="2"/>
+                            <rect x="45" y="111" width="70" height="9" fill="${shade}" stroke="${stroke}" stroke-width="2"/>
+                            <rect x="74" y="110" width="12" height="11" rx="2" fill="none" stroke="#cbd5e1" stroke-width="2"/>
+                        </svg>`;
+                    case 'blouse':
+                        return `<svg viewBox="0 0 160 140" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M56 18 L30 28 L16 88 Q26 94 35 88 L45 52 L43 122 Q80 128 117 122 L115 52 L125 88 Q134 94 144 88 L130 28 L104 18 L80 42 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+                            <path d="M58 20 Q72 36 80 42 Q88 36 102 20" fill="none" stroke="${detailStroke}" stroke-width="2"/>
+                            <path d="M80 42 L72 58 M80 42 L88 58" stroke="${detailStroke}" stroke-width="2" stroke-linecap="round"/>
+                            <path d="M62 56 Q60 88 58 116 M98 56 Q100 88 102 116" fill="none" stroke="${detailStroke}" stroke-width="1.3" opacity="0.5"/>
+                        </svg>`;
+                    case 'crop_top':
+                        return `<svg viewBox="0 0 160 140" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M54 22 L38 28 L26 52 L42 60 L48 48 L48 88 L112 88 L112 48 L118 60 L134 52 L122 28 L106 22 Q80 36 54 22 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+                            <path d="M54 22 Q80 38 106 22" fill="none" stroke="${detailStroke}" stroke-width="2.2"/>
+                            <line x1="48" y1="81" x2="112" y2="81" stroke="${detailStroke}" stroke-width="1.5" stroke-dasharray="3 2"/>
+                        </svg>`;
+                    case 'cardigan':
+                        return `<svg viewBox="0 0 160 140" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M56 18 L32 26 L14 98 L32 103 L45 52 L45 126 L115 126 L115 52 L128 103 L146 98 L128 26 L104 18 L80 56 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+                            <path d="M56 18 L80 56 L80 126" fill="none" stroke="${detailStroke}" stroke-width="2.4"/>
+                            <path d="M104 18 L80 56" fill="none" stroke="${detailStroke}" stroke-width="2.4"/>
+                            <circle cx="80" cy="68" r="2.4" fill="${detailStroke}"/><circle cx="80" cy="86" r="2.4" fill="${detailStroke}"/><circle cx="80" cy="104" r="2.4" fill="${detailStroke}"/>
+                            <rect x="51" y="92" width="18" height="20" rx="2" fill="${shade}" stroke="${detailStroke}" stroke-width="1.6"/>
+                            <rect x="91" y="92" width="18" height="20" rx="2" fill="${shade}" stroke="${detailStroke}" stroke-width="1.6"/>
+                        </svg>`;
+                }
+            }
+
+            // --- BOTTOMS ---
+            if (slotKey === 'bottom') {
+                switch (itemId) {
+                    case 'chinos':
+                        return `<svg viewBox="0 0 140 160" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M36 12 H104 L110 148 H84 L70 62 L56 148 H30 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+                            <line x1="36" y1="22" x2="104" y2="22" stroke="${detailStroke}" stroke-width="2"/>
+                            <path d="M36 25 Q48 34 46 46 M104 25 Q92 34 94 46" fill="none" stroke="${detailStroke}" stroke-width="1.6"/>
+                            <line x1="70" y1="22" x2="70" y2="52" stroke="${detailStroke}" stroke-width="1.8"/>
+                        </svg>`;
+                    case 'trousers':
+                        return `<svg viewBox="0 0 140 160" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M36 12 H104 L112 150 H83 L70 60 L57 150 H28 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+                            <line x1="36" y1="22" x2="104" y2="22" stroke="${detailStroke}" stroke-width="2"/>
+                            <line x1="52" y1="26" x2="44" y2="146" stroke="${detailStroke}" stroke-width="1.5" opacity="0.65"/>
+                            <line x1="88" y1="26" x2="96" y2="146" stroke="${detailStroke}" stroke-width="1.5" opacity="0.65"/>
+                            <line x1="70" y1="22" x2="70" y2="52" stroke="${detailStroke}" stroke-width="1.8"/>
+                        </svg>`;
+                    case 'jeans':
+                        return `<svg viewBox="0 0 140 160" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M36 12 H104 L110 148 H83 L70 62 L57 148 H30 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+                            <line x1="36" y1="22" x2="104" y2="22" stroke="#d97706" stroke-width="1.8" stroke-dasharray="3 2"/>
+                            <path d="M36 28 Q50 35 52 22 M104 28 Q90 35 88 22" fill="none" stroke="#d97706" stroke-width="1.8"/>
+                            <circle cx="70" cy="17" r="2.2" fill="#d97706"/>
+                            <line x1="70" y1="22" x2="70" y2="52" stroke="${detailStroke}" stroke-width="1.8"/>
+                        </svg>`;
+                    case 'slim_jeans':
+                        return `<svg viewBox="0 0 140 160" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M38 12 H102 L103 148 H84 L70 62 L56 148 H37 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+                            <line x1="38" y1="22" x2="102" y2="22" stroke="${detailStroke}" stroke-width="2"/>
+                            <path d="M38 28 Q51 35 53 22 M102 28 Q89 35 87 22" fill="none" stroke="${detailStroke}" stroke-width="1.6"/>
+                            <line x1="70" y1="22" x2="70" y2="52" stroke="${detailStroke}" stroke-width="1.8"/>
+                        </svg>`;
+                    case 'cargo_pants':
+                        return `<svg viewBox="0 0 140 160" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M35 12 H105 L113 148 H83 L70 62 L57 148 H27 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+                            <line x1="35" y1="22" x2="105" y2="22" stroke="${detailStroke}" stroke-width="2"/>
+                            <rect x="27" y="66" width="17" height="26" rx="2" fill="${shade}" stroke="${stroke}" stroke-width="2"/>
+                            <line x1="27" y1="73" x2="44" y2="73" stroke="${stroke}" stroke-width="1.8"/>
+                            <rect x="96" y="66" width="17" height="26" rx="2" fill="${shade}" stroke="${stroke}" stroke-width="2"/>
+                            <line x1="96" y1="73" x2="113" y2="73" stroke="${stroke}" stroke-width="1.8"/>
+                        </svg>`;
+                    case 'joggers':
+                        return `<svg viewBox="0 0 140 160" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M36 12 H104 L108 138 H86 L70 62 L54 138 H32 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+                            <rect x="36" y="12" width="68" height="11" fill="${shade}" stroke="${stroke}" stroke-width="2"/>
+                            <path d="M66 23 L63 40 M74 23 L77 40" stroke="${detailStroke}" stroke-width="2" stroke-linecap="round"/>
+                            <rect x="33" y="138" width="20" height="10" rx="3" fill="${shade}" stroke="${stroke}" stroke-width="2.2"/>
+                            <rect x="87" y="138" width="20" height="10" rx="3" fill="${shade}" stroke="${stroke}" stroke-width="2.2"/>
+                        </svg>`;
+                    case 'chino_shorts':
+                    case 'denim_shorts':
+                        return `<svg viewBox="0 0 140 160" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M36 18 H104 L112 96 H78 L70 66 L62 96 H28 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+                            <line x1="36" y1="28" x2="104" y2="28" stroke="${detailStroke}" stroke-width="2"/>
+                            <line x1="70" y1="28" x2="70" y2="56" stroke="${detailStroke}" stroke-width="1.8"/>
+                            <line x1="29" y1="88" x2="63" y2="88" stroke="${detailStroke}" stroke-width="1.5" stroke-dasharray="3 2"/>
+                            <line x1="77" y1="88" x2="111" y2="88" stroke="${detailStroke}" stroke-width="1.5" stroke-dasharray="3 2"/>
+                        </svg>`;
+                    case 'midi_skirt':
+                        return `<svg viewBox="0 0 140 160" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M44 14 H96 L122 134 Q70 142 18 134 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+                            <line x1="43" y1="24" x2="97" y2="24" stroke="${detailStroke}" stroke-width="2.2"/>
+                            <path d="M58 24 L46 135 M70 24 L70 137 M82 24 L94 135" fill="none" stroke="${detailStroke}" stroke-width="1.4" opacity="0.5"/>
+                        </svg>`;
+                    case 'mini_skirt':
+                        return `<svg viewBox="0 0 140 160" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M44 20 H96 L114 88 Q70 94 26 88 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+                            <line x1="43" y1="30" x2="97" y2="30" stroke="${detailStroke}" stroke-width="2.2"/>
+                            <path d="M54 30 L45 89 M65 30 L62 90 M75 30 L78 90 M86 30 L95 89" fill="none" stroke="${detailStroke}" stroke-width="1.6" opacity="0.65"/>
+                        </svg>`;
+                    case 'wide_leg':
+                        return `<svg viewBox="0 0 140 160" class="w-full h-full drop-shadow-xs">${defs}
+                            <path d="M38 12 H102 L120 150 H78 L70 60 L62 150 H20 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+                            <line x1="38" y1="23" x2="102" y2="23" stroke="${detailStroke}" stroke-width="2"/>
+                            <line x1="54" y1="25" x2="42" y2="148" stroke="${detailStroke}" stroke-width="1.4" opacity="0.6"/>
+                            <line x1="86" y1="25" x2="98" y2="148" stroke="${detailStroke}" stroke-width="1.4" opacity="0.6"/>
+                        </svg>`;
+                }
+            }
+
+            // --- SHOES ---
+            if (slotKey === 'shoes') {
+                switch (itemId) {
+                    case 'white_sneakers':
+                        return `<svg viewBox="0 0 160 75" class="w-full h-full drop-shadow-xs">${defs}
+                            <g transform="translate(8, 12)">
+                                <path d="M12 22 L28 18 L44 32 L64 36 Q68 44 62 48 H10 Q8 36 12 22 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>
+                                <rect x="9" y="42" width="56" height="7" rx="3" fill="#ffffff" stroke="${stroke}" stroke-width="2.2"/>
+                                <line x1="34" y1="25" x2="40" y2="22" stroke="${detailStroke}" stroke-width="2"/><line x1="39" y1="29" x2="45" y2="26" stroke="${detailStroke}" stroke-width="2"/>
+                            </g>
+                            <g transform="translate(84, 12)">
+                                <path d="M12 22 L28 18 L44 32 L64 36 Q68 44 62 48 H10 Q8 36 12 22 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>
+                                <rect x="9" y="42" width="56" height="7" rx="3" fill="#ffffff" stroke="${stroke}" stroke-width="2.2"/>
+                                <line x1="34" y1="25" x2="40" y2="22" stroke="${detailStroke}" stroke-width="2"/><line x1="39" y1="29" x2="45" y2="26" stroke="${detailStroke}" stroke-width="2"/>
+                            </g>
+                        </svg>`;
+                    case 'hightop_sneakers':
+                        return `<svg viewBox="0 0 160 75" class="w-full h-full drop-shadow-xs">${defs}
+                            <g transform="translate(8, 6)">
+                                <path d="M12 12 H30 L44 36 L64 40 Q68 48 62 52 H10 Q8 36 12 12 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>
+                                <rect x="9" y="46" width="56" height="7" rx="3" fill="#ffffff" stroke="${stroke}" stroke-width="2.2"/>
+                                <circle cx="21" cy="24" r="3" fill="#ffffff" stroke="${stroke}" stroke-width="1.5"/>
+                                <line x1="33" y1="22" x2="39" y2="20" stroke="${detailStroke}" stroke-width="2"/><line x1="37" y1="29" x2="43" y2="27" stroke="${detailStroke}" stroke-width="2"/>
+                            </g>
+                            <g transform="translate(84, 6)">
+                                <path d="M12 12 H30 L44 36 L64 40 Q68 48 62 52 H10 Q8 36 12 12 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>
+                                <rect x="9" y="46" width="56" height="7" rx="3" fill="#ffffff" stroke="${stroke}" stroke-width="2.2"/>
+                                <circle cx="21" cy="24" r="3" fill="#ffffff" stroke="${stroke}" stroke-width="1.5"/>
+                                <line x1="33" y1="22" x2="39" y2="20" stroke="${detailStroke}" stroke-width="2"/><line x1="37" y1="29" x2="43" y2="27" stroke="${detailStroke}" stroke-width="2"/>
+                            </g>
+                        </svg>`;
+                    case 'loafers':
+                        return `<svg viewBox="0 0 160 75" class="w-full h-full drop-shadow-xs">${defs}
+                            <g transform="translate(8, 14)">
+                                <path d="M10 26 Q22 32 32 22 L46 32 L64 37 Q67 44 60 46 H10 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>
+                                <path d="M10 46 H26 V51 H10 Z M26 46 H62 V49 H26 Z" fill="#1c1917"/>
+                                <rect x="31" y="25" width="11" height="5" rx="1" fill="${shade}" stroke="${detailStroke}" stroke-width="1.5"/>
+                            </g>
+                            <g transform="translate(84, 14)">
+                                <path d="M10 26 Q22 32 32 22 L46 32 L64 37 Q67 44 60 46 H10 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>
+                                <path d="M10 46 H26 V51 H10 Z M26 46 H62 V49 H26 Z" fill="#1c1917"/>
+                                <rect x="31" y="25" width="11" height="5" rx="1" fill="${shade}" stroke="${detailStroke}" stroke-width="1.5"/>
+                            </g>
+                        </svg>`;
+                    case 'derby_shoes':
+                        return `<svg viewBox="0 0 160 75" class="w-full h-full drop-shadow-xs">${defs}
+                            <g transform="translate(8, 14)">
+                                <path d="M10 24 L28 20 L46 33 L65 38 Q68 45 60 46 H10 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>
+                                <path d="M10 46 H26 V51 H10 Z M26 46 H63 V49 H26 Z" fill="#1c1917"/>
+                                <path d="M48 34 Q52 40 50 46" fill="none" stroke="${detailStroke}" stroke-width="1.5"/>
+                            </g>
+                            <g transform="translate(84, 14)">
+                                <path d="M10 24 L28 20 L46 33 L65 38 Q68 45 60 46 H10 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>
+                                <path d="M10 46 H26 V51 H10 Z M26 46 H63 V49 H26 Z" fill="#1c1917"/>
+                                <path d="M48 34 Q52 40 50 46" fill="none" stroke="${detailStroke}" stroke-width="1.5"/>
+                            </g>
+                        </svg>`;
+                    case 'chelsea_boots':
+                        return `<svg viewBox="0 0 160 75" class="w-full h-full drop-shadow-xs">${defs}
+                            <g transform="translate(8, 4)">
+                                <path d="M12 10 H34 L42 38 L64 43 Q67 50 60 52 H10 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>
+                                <rect x="17" y="13" width="10" height="23" rx="4" fill="#1c1917" opacity="0.8"/>
+                                <path d="M10 52 H27 V58 H10 Z M27 52 H62 V56 H27 Z" fill="#1c1917"/>
+                            </g>
+                            <g transform="translate(84, 4)">
+                                <path d="M12 10 H34 L42 38 L64 43 Q67 50 60 52 H10 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>
+                                <rect x="17" y="13" width="10" height="23" rx="4" fill="#1c1917" opacity="0.8"/>
+                                <path d="M10 52 H27 V58 H10 Z M27 52 H62 V56 H27 Z" fill="#1c1917"/>
+                            </g>
+                        </svg>`;
+                    case 'combat_boots':
+                        return `<svg viewBox="0 0 160 75" class="w-full h-full drop-shadow-xs">${defs}
+                            <g transform="translate(8, 4)">
+                                <path d="M12 8 H32 L44 38 L64 42 Q67 50 60 52 H10 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>
+                                <rect x="9" y="52" width="55" height="7" rx="2" fill="#1c1917"/>
+                                <line x1="33" y1="16" x2="39" y2="16" stroke="${detailStroke}" stroke-width="2"/><line x1="35" y1="23" x2="41" y2="23" stroke="${detailStroke}" stroke-width="2"/><line x1="37" y1="30" x2="43" y2="30" stroke="${detailStroke}" stroke-width="2"/>
+                            </g>
+                            <g transform="translate(84, 4)">
+                                <path d="M12 8 H32 L44 38 L64 42 Q67 50 60 52 H10 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>
+                                <rect x="9" y="52" width="55" height="7" rx="2" fill="#1c1917"/>
+                                <line x1="33" y1="16" x2="39" y2="16" stroke="${detailStroke}" stroke-width="2"/><line x1="35" y1="23" x2="41" y2="23" stroke="${detailStroke}" stroke-width="2"/><line x1="37" y1="30" x2="43" y2="30" stroke="${detailStroke}" stroke-width="2"/>
+                            </g>
+                        </svg>`;
+                    case 'heels':
+                        return `<svg viewBox="0 0 160 75" class="w-full h-full drop-shadow-xs">${defs}
+                            <g transform="translate(8, 8)">
+                                <path d="M10 18 Q26 38 44 38 L64 43 Q66 50 58 51 H40 Q26 42 18 30 L17 51 H10 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>
+                            </g>
+                            <g transform="translate(84, 8)">
+                                <path d="M10 18 Q26 38 44 38 L64 43 Q66 50 58 51 H40 Q26 42 18 30 L17 51 H10 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>
+                            </g>
+                        </svg>`;
+                    case 'sandals':
+                        return `<svg viewBox="0 0 160 75" class="w-full h-full drop-shadow-xs">${defs}
+                            <g transform="translate(8, 18)">
+                                <rect x="9" y="38" width="56" height="6" rx="3" fill="#92400e" stroke="${stroke}" stroke-width="2.2"/>
+                                <path d="M14 38 L14 22 H24 L22 38 M38 38 Q42 26 48 38 M50 38 Q54 28 59 38" fill="none" stroke="${hex}" stroke-width="4.5" stroke-linecap="round"/>
+                                <path d="M14 38 L14 22 H24 L22 38 M38 38 Q42 26 48 38 M50 38 Q54 28 59 38" fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round"/>
+                            </g>
+                            <g transform="translate(84, 18)">
+                                <rect x="9" y="38" width="56" height="6" rx="3" fill="#92400e" stroke="${stroke}" stroke-width="2.2"/>
+                                <path d="M14 38 L14 22 H24 L22 38 M38 38 Q42 26 48 38 M50 38 Q54 28 59 38" fill="none" stroke="${hex}" stroke-width="4.5" stroke-linecap="round"/>
+                                <path d="M14 38 L14 22 H24 L22 38 M38 38 Q42 26 48 38 M50 38 Q54 28 59 38" fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round"/>
+                            </g>
+                        </svg>`;
+                    case 'ballet_flats':
+                        return `<svg viewBox="0 0 160 75" class="w-full h-full drop-shadow-xs">${defs}
+                            <g transform="translate(8, 16)">
+                                <path d="M10 30 Q26 40 44 32 L64 38 Q67 44 60 46 H10 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>
+                                <path d="M46 31 L50 27 L54 31 L50 34 Z" fill="${detailStroke}"/>
+                            </g>
+                            <g transform="translate(84, 16)">
+                                <path d="M10 30 Q26 40 44 32 L64 38 Q67 44 60 46 H10 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>
+                                <path d="M46 31 L50 27 L54 31 L50 34 Z" fill="${detailStroke}"/>
+                            </g>
+                        </svg>`;
+                }
+            }
+
+            // --- ACCESSORIES ---
+            if (slotKey === 'accessory') {
+                switch (itemId) {
+                    case 'leather_belt':
+                        return `<svg viewBox="0 0 120 80" class="w-full h-full">${defs}
+                            <ellipse cx="60" cy="40" rx="44" ry="18" fill="none" stroke="${hex}" stroke-width="11"/>
+                            <ellipse cx="60" cy="40" rx="44" ry="18" fill="none" stroke="${stroke}" stroke-width="2.4"/>
+                            <rect x="48" y="49" width="24" height="16" rx="3" fill="#e2e8f0" stroke="${stroke}" stroke-width="2.4"/>
+                            <line x1="60" y1="49" x2="60" y2="57" stroke="${stroke}" stroke-width="2.4"/>
+                        </svg>`;
+                    case 'dress_watch':
+                        return `<svg viewBox="0 0 120 80" class="w-full h-full">${defs}
+                            <rect x="51" y="6" width="18" height="68" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="2.4"/>
+                            <circle cx="60" cy="40" r="17" fill="#ffffff" stroke="${stroke}" stroke-width="2.8"/>
+                            <line x1="60" y1="40" x2="60" y2="30" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round"/>
+                            <line x1="60" y1="40" x2="68" y2="40" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round"/>
+                        </svg>`;
+                    case 'sunglasses':
+                        return `<svg viewBox="0 0 120 80" class="w-full h-full">${defs}
+                            <path d="M14 30 H106" stroke="${stroke}" stroke-width="3.2" stroke-linecap="round"/>
+                            <rect x="18" y="28" width="35" height="24" rx="7" fill="${fill}" stroke="${stroke}" stroke-width="2.8"/>
+                            <rect x="67" y="28" width="35" height="24" rx="7" fill="${fill}" stroke="${stroke}" stroke-width="2.8"/>
+                            <line x1="25" y1="34" x2="34" y2="45" stroke="#ffffff" stroke-width="2" opacity="0.55" stroke-linecap="round"/>
+                            <line x1="74" y1="34" x2="83" y2="45" stroke="#ffffff" stroke-width="2" opacity="0.55" stroke-linecap="round"/>
+                        </svg>`;
+                    case 'scarf':
+                        return `<svg viewBox="0 0 120 80" class="w-full h-full">${defs}
+                            <path d="M44 18 H76 L72 68 L60 75 L48 68 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+                            <polygon points="48,14 72,14 67,26 53,26" fill="${shade}" stroke="${stroke}" stroke-width="2.4"/>
+                        </svg>`;
+                    case 'crossbody_bag':
+                        return `<svg viewBox="0 0 120 80" class="w-full h-full">${defs}
+                            <path d="M36 32 Q60 4 84 32" fill="none" stroke="${stroke}" stroke-width="2.8"/>
+                            <rect x="28" y="30" width="64" height="40" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="2.6"/>
+                            <path d="M28 36 Q60 54 92 36" fill="${shade}" stroke="${stroke}" stroke-width="2.2"/>
+                            <circle cx="60" cy="48" r="3.5" fill="#eab308" stroke="${stroke}" stroke-width="1.6"/>
+                        </svg>`;
+                    case 'tote_bag':
+                        return `<svg viewBox="0 0 120 80" class="w-full h-full">${defs}
+                            <path d="M44 26 C44 8, 76 8, 76 26" fill="none" stroke="${stroke}" stroke-width="2.8"/>
+                            <polygon points="32,26 88,26 82,72 38,72" fill="${fill}" stroke="${stroke}" stroke-width="2.6" stroke-linejoin="round"/>
+                            <line x1="48" y1="26" x2="48" y2="52" stroke="${detailStroke}" stroke-width="1.8"/>
+                            <line x1="72" y1="26" x2="72" y2="52" stroke="${detailStroke}" stroke-width="1.8"/>
+                        </svg>`;
+                    case 'statement_necklace':
+                        return `<svg viewBox="0 0 120 80" class="w-full h-full">${defs}
+                            <path d="M28 16 Q60 58 92 16" fill="none" stroke="${stroke}" stroke-width="2.6"/>
+                            <circle cx="44" cy="36" r="5" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
+                            <circle cx="60" cy="41" r="7" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
+                            <circle cx="76" cy="36" r="5" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
+                        </svg>`;
+                }
+            }
+
+            return '';
+        }
+
+        // =========================================================================
+        // 5. UI RENDERING & VISUAL FLAT-LAY
+        // =========================================================================
+
+        function renderSlots() {
+            const container = document.getElementById('slots-container');
+            container.innerHTML = '';
+
+            const slotOrder = ['top', 'bottom', 'shoes', 'hat', 'accessory'];
+
+            slotOrder.forEach(slotKey => {
+                const slotDef = GARMENT_CATALOG[slotKey];
+                const current = state.outfit[slotKey];
+                const isInactiveOptional = !slotDef.required && current.item === 'none';
+
+                const filteredItems = slotDef.items.filter(item => item.gender.includes(state.gender));
+
+                const card = document.createElement('div');
+                card.className = `bg-white rounded-2xl border transition-all duration-200 ${isInactiveOptional ? 'border-stone-200/70 bg-stone-50/50' : 'border-stone-200 shadow-xs'}`;
+
+                const optionsHTML = filteredItems.map(item => 
+                    `<option value="${item.id}" ${current.item === item.id ? 'selected' : ''}>${item.name}</option>`
+                ).join('');
+
+                // Categorized Multi-Row Color Swatch Grid HTML
+                const swatchGroupsHTML = COLOR_GROUPS.map(group => {
+                    const dots = group.swatches.map(swatch => {
+                        const isSelected = current.color.toUpperCase() === swatch.hex.toUpperCase();
+                        return `
+                            <button type="button"
+                                onclick="updateSlotColor('${slotKey}', '${swatch.hex}', '${swatch.name}')"
+                                title="${swatch.name}"
+                                class="w-5 h-5 sm:w-5.5 sm:h-5.5 rounded-full border transition-transform hover:scale-125 focus:outline-none ${isSelected ? 'ring-2 ring-offset-1 ring-stone-900 scale-115 border-black/30' : 'border-black/15'}"
+                                style="background-color: ${swatch.hex};">
+                            </button>
+                        `;
+                    }).join('');
+
+                    return `
+                        <div class="flex flex-col gap-1">
+                            <span class="text-[10px] font-semibold uppercase tracking-wider text-stone-400">${group.group}</span>
+                            <div class="flex flex-wrap items-center gap-1.5">${dots}</div>
+                        </div>
+                    `;
+                }).join('');
+
+                const patternsHTML = PATTERNS.map(pat => {
+                    const isSelected = current.pattern === pat.id;
+                    return `
+                        <button type="button"
+                            onclick="updateSlotPattern('${slotKey}', '${pat.id}')"
+                            class="px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${isSelected ? 'bg-stone-900 text-white border-stone-900' : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'}">
+                            ${pat.label}
+                        </button>
+                    `;
+                }).join('');
+
+                const miniCartoonSVG = renderGarmentCartoonSVG(slotKey, current.item, current.color, current.pattern, `card_${slotKey}`);
+
+                card.innerHTML = `
+                    <div class="p-4 sm:p-5">
+                        <!-- Slot Header with Mini Cartoon Thumbnail & Garment Dropdown -->
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-12 h-12 rounded-xl bg-stone-100/90 border border-stone-200/80 p-1.5 flex items-center justify-center shrink-0">
+                                    ${miniCartoonSVG}
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <h3 class="text-sm font-semibold text-stone-900">${slotDef.label}</h3>
+                                        ${slotDef.required 
+                                            ? '<span class="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-stone-100 text-stone-500">Required</span>' 
+                                            : '<span class="text-[10px] font-medium uppercase tracking-wider px-1.5 py-0.5 rounded bg-stone-100/70 text-stone-400">Optional</span>'}
+                                    </div>
+                                    <p class="text-xs text-stone-500 mt-0.5">${isInactiveOptional ? 'None selected' : `${current.colorName} • ${PATTERNS.find(p => p.id === current.pattern)?.label || 'Solid'}`}</p>
+                                </div>
+                            </div>
+
+                            <div class="w-full sm:w-64">
+                                <select onchange="updateSlotItem('${slotKey}', this.value)"
+                                    class="w-full rounded-xl border border-stone-300 bg-stone-50/70 px-3 py-2 text-sm font-medium text-stone-800 focus:border-stone-900 focus:bg-white focus:outline-none transition-colors cursor-pointer">
+                                    ${optionsHTML}
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Color & Pattern Controls (Hidden if Optional slot is set to None) -->
+                        <div class="${isInactiveOptional ? 'hidden' : 'mt-4 pt-4 border-t border-stone-100 space-y-4'}">
+                            
+                            <!-- Active Color Header + Custom Color Picker -->
+                            <div>
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-4 h-4 rounded-full border border-black/20 inline-block" style="background-color: ${current.color}"></span>
+                                        <span class="text-xs font-medium text-stone-500">Selected Shade: <strong class="text-stone-900">${current.colorName}</strong></span>
+                                    </div>
+                                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200/80 text-xs font-medium text-stone-700 cursor-pointer transition-colors">
+                                        <i data-lucide="pipette" class="w-3.5 h-3.5 text-stone-600"></i>
+                                        <span>Custom Color</span>
+                                        <input type="color" value="${current.color}"
+                                            onchange="updateSlotCustomHex('${slotKey}', this.value)"
+                                            class="w-4 h-4 rounded cursor-pointer border-0 bg-transparent p-0">
+                                    </label>
+                                </div>
+
+                                <!-- Categorized Multi-Row Swatch Grid -->
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5 p-3 rounded-xl bg-stone-50/80 border border-stone-200/60">
+                                    ${swatchGroupsHTML}
+                                </div>
+                            </div>
+
+                            <!-- Pattern / Material Selector -->
+                            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                <span class="text-xs font-medium text-stone-500">Texture / Pattern:</span>
+                                <div class="flex flex-wrap gap-1.5">
+                                    ${patternsHTML}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                container.appendChild(card);
+            });
+
+            lucide.createIcons();
+        }
+
+        function renderVisualPreviewAndAnalysis() {
+            const evaluation = evaluateOutfit();
+
+            // 1. Update Palette Swatch Strip
+            const paletteStrip = document.getElementById('palette-strip');
+            paletteStrip.innerHTML = evaluation.analyzedPieces.map(p => `
+                <div class="w-5 h-5 rounded-full border border-black/15 shadow-xs" style="background-color: ${p.color.hex}" title="${p.slotLabel}: ${p.colorName}"></div>
+            `).join('');
+
+            // 2. Update Accessory Floating Cartoon Card
+            const acc = state.outfit.accessory;
+            const accBadge = document.getElementById('preview-accessory-badge');
+            if (acc.item !== 'none') {
+                const accMeta = GARMENT_CATALOG.accessory.items.find(i => i.id === acc.item);
+                accBadge.classList.remove('hidden');
+                document.getElementById('preview-acc-svg').innerHTML = renderGarmentCartoonSVG('accessory', acc.item, acc.color, acc.pattern, 'stage_acc');
+                document.getElementById('preview-acc-label').textContent = accMeta ? accMeta.name : 'Accessory';
+                document.getElementById('preview-acc-color').textContent = acc.colorName;
+            } else {
+                accBadge.classList.add('hidden');
+            }
+
+            // 3. Render Cartoon Mannequin Stack
+            const renderCartoonStageLayer = (slotKey, elId, sizeClass) => {
+                const slot = state.outfit[slotKey];
+                const el = document.getElementById(elId);
+                if (slot.item === 'none') {
+                    el.innerHTML = '';
+                    el.classList.add('hidden');
+                    return;
+                }
+                el.classList.remove('hidden');
+                const meta = GARMENT_CATALOG[slotKey].items.find(i => i.id === slot.item);
+                const svgHTML = renderGarmentCartoonSVG(slotKey, slot.item, slot.color, slot.pattern, `stage_${slotKey}`);
+
+                el.innerHTML = `
+                    <div class="group relative flex flex-col items-center">
+                        <div class="${sizeClass} flex items-center justify-center transition-transform duration-300 group-hover:scale-105">
+                            ${svgHTML}
+                        </div>
+                        <span class="px-2 py-0.5 -mt-1 rounded-full bg-white/90 backdrop-blur-xs border border-stone-200/80 text-[10px] font-semibold text-stone-700 shadow-2xs">
+                            ${meta.name} • ${slot.colorName}
+                        </span>
+                    </div>
+                `;
+            };
+
+            renderCartoonStageLayer('hat', 'vis-hat', 'w-28 h-16');
+            renderCartoonStageLayer('top', 'vis-top', 'w-44 h-36');
+            renderCartoonStageLayer('bottom', 'vis-bottom', 'w-36 h-40');
+            renderCartoonStageLayer('shoes', 'vis-shoes', 'w-36 h-16');
+
+            // 4. Update Stylist Analysis Card
+            const vBadge = document.getElementById('verdict-badge');
+            vBadge.className = `inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-semibold border ${evaluation.verdict.bg} ${evaluation.verdict.text} ${evaluation.verdict.border}`;
+            vBadge.innerHTML = `<span class="w-2 h-2 rounded-full ${evaluation.verdict.dot}"></span><span>${evaluation.verdict.label}</span>`;
+
+            document.getElementById('overall-score').textContent = evaluation.overall;
+            document.getElementById('score-color').textContent = `${evaluation.colorScore}%`;
+            document.getElementById('bar-color').style.width = `${evaluation.colorScore}%`;
+            document.getElementById('score-style').textContent = `${evaluation.styleScore}%`;
+            document.getElementById('bar-style').style.width = `${evaluation.styleScore}%`;
+            document.getElementById('score-pattern').textContent = `${evaluation.patternScore}%`;
+            document.getElementById('bar-pattern').style.width = `${evaluation.patternScore}%`;
+            document.getElementById('harmony-type').textContent = evaluation.harmonyType;
+
+            // Update Keith's Editorial Lookbook Write-Up
+            document.getElementById('editorial-title').textContent = evaluation.editorial.title;
+            document.getElementById('editorial-writeup').textContent = evaluation.editorial.narrative;
+            document.getElementById('editorial-occasions').innerHTML = `
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-stone-400 mr-1">Best For:</span>
+                ${evaluation.editorial.occasions.map(occ => `
+                    <span class="px-2 py-0.5 rounded-md bg-white border border-stone-200/90 text-[11px] font-medium text-stone-700">${occ}</span>
+                `).join('')}
+            `;
+
+            // Render Bullet Feedback
+            const feedbackList = document.getElementById('feedback-list');
+            let feedbackHTML = '';
+
+            evaluation.warnings.forEach(w => {
+                feedbackHTML += `
+                    <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/70 text-xs text-amber-950 leading-relaxed">
+                        <i data-lucide="alert-circle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                        <span>${w}</span>
+                    </div>
+                `;
+            });
+
+            evaluation.positives.forEach(p => {
+                feedbackHTML += `
+                    <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-stone-50 border border-stone-200/70 text-xs text-stone-700 leading-relaxed">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+                        <span>${p}</span>
+                    </div>
+                `;
+            });
+
+            feedbackList.innerHTML = feedbackHTML;
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // 6. USER INTERACTIONS & SMART FEATURES
+        // =========================================================================
+
+        function setGender(gender) {
+            state.gender = gender;
+            document.querySelectorAll('.gender-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-stone-900', 'shadow-xs');
+                btn.classList.add('text-stone-600', 'hover:text-stone-900');
+            });
+            const activeBtn = document.getElementById(`btn-gender-${gender}`);
+            activeBtn.classList.add('bg-white', 'text-stone-900', 'shadow-xs');
+            activeBtn.classList.remove('text-stone-600', 'hover:text-stone-900');
+
+            Object.keys(GARMENT_CATALOG).forEach(slotKey => {
+                const validItems = GARMENT_CATALOG[slotKey].items.filter(i => i.gender.includes(gender));
+                const currentId = state.outfit[slotKey].item;
+                if (!validItems.some(i => i.id === currentId)) {
+                    state.outfit[slotKey].item = validItems[0].id;
+                }
+            });
+
+            renderSlots();
+            renderVisualPreviewAndAnalysis();
+        }
+
+        function updateSlotItem(slotKey, itemId) {
+            state.outfit[slotKey].item = itemId;
+            if (itemId === 'jeans' || itemId === 'slim_jeans' || itemId === 'denim_shorts' || itemId === 'denim_jacket') {
+                state.outfit[slotKey].pattern = 'denim';
+            } else if (itemId === 'flannel') {
+                state.outfit[slotKey].pattern = 'plaid';
+            } else if (itemId === 'loafers' || itemId === 'chelsea_boots' || itemId === 'leather_belt' || itemId === 'leather_jacket' || itemId === 'derby_shoes') {
+                state.outfit[slotKey].pattern = 'leather';
+            } else if (state.outfit[slotKey].pattern === 'denim') {
+                state.outfit[slotKey].pattern = 'solid';
+            }
+
+            renderSlots();
+            renderVisualPreviewAndAnalysis();
+        }
+
+        function updateSlotColor(slotKey, hex, colorName) {
+            state.outfit[slotKey].color = hex;
+            state.outfit[slotKey].colorName = colorName;
+            renderSlots();
+            renderVisualPreviewAndAnalysis();
+        }
+
+        function updateSlotCustomHex(slotKey, hex) {
+            const autoName = describeCustomHex(hex);
+            updateSlotColor(slotKey, hex, autoName);
+        }
+
+        function updateSlotPattern(slotKey, patternId) {
+            state.outfit[slotKey].pattern = patternId;
+            renderSlots();
+            renderVisualPreviewAndAnalysis();
+        }
+
+        // Auto-Fix / Suggest a Fix Engine
+        function autoFixOutfit() {
+            const beforeScore = evaluateOutfit().overall;
+            if (beforeScore >= 92) {
+                showToast("Your outfit already scores " + beforeScore + "/100! Looking sharp.");
+                return;
+            }
+
+            const topMeta = GARMENT_CATALOG.top.items.find(i => i.id === state.outfit.top.item);
+            const targetFormality = topMeta.formality;
+
+            ['bottom', 'shoes'].forEach(slotKey => {
+                const validItems = GARMENT_CATALOG[slotKey].items.filter(i => i.gender.includes(state.gender));
+                validItems.sort((a, b) => Math.abs(a.formality - targetFormality) - Math.abs(b.formality - targetFormality));
+                state.outfit[slotKey].item = validItems[0].id;
+            });
+
+            if (state.outfit.top.pattern === 'striped' || state.outfit.top.pattern === 'plaid') {
+                state.outfit.bottom.pattern = (state.outfit.bottom.item === 'jeans' || state.outfit.bottom.item === 'slim_jeans') ? 'denim' : 'solid';
+                state.outfit.shoes.pattern = 'solid';
+            }
+
+            const topColor = classifyColor(state.outfit.top.color);
+            if (!topColor.isNeutral) {
+                state.outfit.bottom.color = '#1E3A5F';
+                state.outfit.bottom.colorName = 'Classic Navy';
+                state.outfit.shoes.color = '#FFFFFF';
+                state.outfit.shoes.colorName = 'Crisp White';
+            } else {
+                if (topColor.isBlack) {
+                    state.outfit.bottom.color = '#64748B';
+                    state.outfit.bottom.colorName = 'Slate Gray';
+                    state.outfit.shoes.color = '#FFFFFF';
+                    state.outfit.shoes.colorName = 'Crisp White';
+                } else {
+                    state.outfit.bottom.color = '#D6C7B2';
+                    state.outfit.bottom.colorName = 'Sand / Khaki';
+                    state.outfit.shoes.color = '#9A4620';
+                    state.outfit.shoes.colorName = 'Cognac';
+                }
+            }
+
+            if (state.outfit.accessory.item === 'leather_belt') {
+                state.outfit.accessory.color = state.outfit.shoes.color;
+                state.outfit.accessory.colorName = state.outfit.shoes.colorName;
+            }
+
+            renderSlots();
+            renderVisualPreviewAndAnalysis();
+            const afterScore = evaluateOutfit().overall;
+            showToast(`Stylist tuned your fit! Score boosted from ${beforeScore} → ${afterScore}/100.`);
+        }
+
+        const CURATED_LOOKS = [
+            {
+                gender: ['all', 'mens'],
+                outfit: {
+                    hat: { item: 'none', color: '#1E3A5F', colorName: 'Classic Navy', pattern: 'solid' },
+                    top: { item: 'sweater', color: '#556B2F', colorName: 'Olive', pattern: 'solid' },
+                    bottom: { item: 'chinos', color: '#F6F2E9', colorName: 'Ivory / Cream', pattern: 'solid' },
+                    shoes: { item: 'loafers', color: '#9A4620', colorName: 'Cognac', pattern: 'leather' },
+                    accessory: { item: 'dress_watch', color: '#B88655', colorName: 'Tan', pattern: 'leather' }
+                }
+            },
+            {
+                gender: ['all', 'womens'],
+                outfit: {
+                    hat: { item: 'none', color: '#D6C7B2', colorName: 'Sand / Khaki', pattern: 'solid' },
+                    top: { item: 'blouse', color: '#EAD9C1', colorName: 'Champagne', pattern: 'solid' },
+                    bottom: { item: 'midi_skirt', color: '#722F37', colorName: 'Burgundy', pattern: 'solid' },
+                    shoes: { item: 'heels', color: '#C19A6B', colorName: 'Camel', pattern: 'leather' },
+                    accessory: { item: 'tote_bag', color: '#C19A6B', colorName: 'Camel', pattern: 'leather' }
+                }
+            },
+            {
+                gender: ['all', 'mens', 'womens'],
+                outfit: {
+                    hat: { item: 'baseball_cap', color: '#1E3A5F', colorName: 'Classic Navy', pattern: 'solid' },
+                    top: { item: 'tshirt', color: '#FFFFFF', colorName: 'Crisp White', pattern: 'striped' },
+                    bottom: { item: 'jeans', color: '#6495ED', colorName: 'Cornflower', pattern: 'denim' },
+                    shoes: { item: 'white_sneakers', color: '#FFFFFF', colorName: 'Crisp White', pattern: 'leather' },
+                    accessory: { item: 'sunglasses', color: '#18181B', colorName: 'Jet Black', pattern: 'solid' }
+                }
+            },
+            {
+                gender: ['all', 'womens'],
+                outfit: {
+                    hat: { item: 'none', color: '#18181B', colorName: 'Jet Black', pattern: 'solid' },
+                    top: { item: 'blazer', color: '#C19A6B', colorName: 'Camel', pattern: 'plaid' },
+                    bottom: { item: 'wide_leg', color: '#18181B', colorName: 'Jet Black', pattern: 'solid' },
+                    shoes: { item: 'chelsea_boots', color: '#18181B', colorName: 'Jet Black', pattern: 'leather' },
+                    accessory: { item: 'statement_necklace', color: '#EAB308', colorName: 'Gold', pattern: 'solid' }
+                }
+            },
+            {
+                gender: ['all', 'mens'],
+                outfit: {
+                    hat: { item: 'flat_cap', color: '#374151', colorName: 'Charcoal', pattern: 'solid' },
+                    top: { item: 'turtleneck', color: '#E3DAC9', colorName: 'Oatmeal', pattern: 'solid' },
+                    bottom: { item: 'trousers', color: '#172554', colorName: 'Midnight Blue', pattern: 'solid' },
+                    shoes: { item: 'chelsea_boots', color: '#9A4620', colorName: 'Cognac', pattern: 'leather' },
+                    accessory: { item: 'leather_belt', color: '#9A4620', colorName: 'Cognac', pattern: 'leather' }
+                }
+            },
+            {
+                gender: ['all', 'womens'],
+                outfit: {
+                    hat: { item: 'sun_hat', color: '#E3DAC9', colorName: 'Oatmeal', pattern: 'solid' },
+                    top: { item: 'crop_top', color: '#9CAF88', colorName: 'Sage', pattern: 'solid' },
+                    bottom: { item: 'denim_shorts', color: '#B9D9EB', colorName: 'Powder Blue', pattern: 'denim' },
+                    shoes: { item: 'sandals', color: '#B88655', colorName: 'Tan', pattern: 'leather' },
+                    accessory: { item: 'crossbody_bag', color: '#B88655', colorName: 'Tan', pattern: 'leather' }
+                }
+            }
+        ];
+
+        function inspireMe() {
+            const matchingPresets = CURATED_LOOKS.filter(l => l.gender.includes(state.gender));
+            const randomLook = matchingPresets[Math.floor(Math.random() * matchingPresets.length)];
+            state.outfit = JSON.parse(JSON.stringify(randomLook.outfit));
+            renderSlots();
+            renderVisualPreviewAndAnalysis();
+            showToast("Generated a stylist-approved look!");
+        }
+
+        // =========================================================================
+        // 7. LOCALSTORAGE SAVED CLOSET DRAWER
+        // =========================================================================
+
+        function loadSavedLooks() {
+            try {
+                const raw = localStorage.getItem('keiths_closet_saved');
+                state.savedLooks = raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                state.savedLooks = [];
+            }
+            updateSavedCountBadge();
+        }
+
+        function saveCurrentOutfit() {
+            const evalData = evaluateOutfit();
+            const topName = GARMENT_CATALOG.top.items.find(i => i.id === state.outfit.top.item)?.name || 'Outfit';
+            const bottomName = GARMENT_CATALOG.bottom.items.find(i => i.id === state.outfit.bottom.item)?.name || 'Look';
+
+            const newEntry = {
+                id: Date.now(),
+                title: `${state.outfit.top.colorName} ${topName} & ${bottomName}`,
+                editorialTitle: evalData.editorial.title,
+                editorialNarrative: evalData.editorial.narrative,
+                score: evalData.overall,
+                verdict: evalData.verdict.label,
+                date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+                outfit: JSON.parse(JSON.stringify(state.outfit))
+            };
+
+            state.savedLooks.unshift(newEntry);
+            try {
+                localStorage.setItem('keiths_closet_saved', JSON.stringify(state.savedLooks));
+            } catch (e) {}
+
+            updateSavedCountBadge();
+            renderSavedDrawer();
+            showToast("Look saved to Keith's Closet!");
+        }
+
+        function deleteSavedLook(id) {
+            state.savedLooks = state.savedLooks.filter(item => item.id !== id);
+            try {
+                localStorage.setItem('keiths_closet_saved', JSON.stringify(state.savedLooks));
+            } catch (e) {}
+            updateSavedCountBadge();
+            renderSavedDrawer();
+        }
+
+        function applySavedLook(id) {
+            const found = state.savedLooks.find(item => item.id === id);
+            if (!found) return;
+            state.outfit = JSON.parse(JSON.stringify(found.outfit));
+            renderSlots();
+            renderVisualPreviewAndAnalysis();
+            toggleClosetDrawer(false);
+            showToast("Loaded look onto mannequin!");
+        }
+
+        function updateSavedCountBadge() {
+            document.getElementById('saved-count-badge').textContent = state.savedLooks.length;
+        }
+
+        function renderSavedDrawer() {
+            const list = document.getElementById('saved-looks-list');
+            if (state.savedLooks.length === 0) {
+                list.innerHTML = `
+                    <div class="text-center py-16 px-4">
+                        <div class="w-12 h-12 rounded-2xl bg-stone-200/70 text-stone-500 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="shirt" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-stone-800">Your closet is empty</p>
+                        <p class="text-xs text-stone-500 mt-1">Click "Save Look" on any outfit to build your personal wardrobe collection.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            list.innerHTML = state.savedLooks.map(entry => {
+                const colors = ['hat', 'top', 'bottom', 'shoes', 'accessory']
+                    .filter(k => entry.outfit[k].item !== 'none')
+                    .map(k => `<span class="w-4 h-4 rounded-full border border-black/15" style="background-color:${entry.outfit[k].color}"></span>`)
+                    .join('');
+
+                return `
+                    <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-xs hover:border-stone-300 transition-all">
+                        <div class="flex items-start justify-between gap-2 mb-1.5">
+                            <div>
+                                ${entry.editorialTitle ? `<span class="text-[10px] font-bold uppercase tracking-wider text-amber-800/80 block">${entry.editorialTitle}</span>` : ''}
+                                <h4 class="text-sm font-semibold text-stone-900 leading-snug">${entry.title}</h4>
+                                <p class="text-[11px] text-stone-400">Saved ${entry.date} • ${entry.verdict}</p>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-lg bg-stone-100 text-stone-800 text-xs font-bold">${entry.score}/100</span>
+                        </div>
+                        ${entry.editorialNarrative ? `<p class="text-[11px] text-stone-600 leading-relaxed line-clamp-2 mb-2">${entry.editorialNarrative}</p>` : ''}
+                        <div class="flex items-center justify-between mt-3 pt-3 border-t border-stone-100">
+                            <div class="flex items-center gap-1.5">${colors}</div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="deleteSavedLook(${entry.id})" class="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg transition-colors" title="Remove">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="applySavedLook(${entry.id})" class="px-3 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 text-white text-xs font-medium transition-colors">
+                                    Wear Look
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function copyEditorialWriteup() {
+            const title = document.getElementById('editorial-title').textContent;
+            const text = document.getElementById('editorial-writeup').textContent;
+            const fullNote = `Keith's Closet — "${title}"\n${text}`;
+
+            const tempArea = document.createElement('textarea');
+            tempArea.value = fullNote;
+            tempArea.style.position = 'fixed';
+            tempArea.style.opacity = '0';
+            document.body.appendChild(tempArea);
+            tempArea.select();
+            try {
+                document.execCommand('copy');
+                showToast("Copied Keith's Lookbook Note to clipboard!");
+            } catch (err) {
+                showToast("Unable to copy write-up.");
+            }
+            document.body.removeChild(tempArea);
+        }
+
+        function toggleClosetDrawer(open) {
+            const drawer = document.getElementById('closet-drawer');
+            const backdrop = document.getElementById('closet-drawer-backdrop');
+            if (open) {
+                renderSavedDrawer();
+                backdrop.classList.remove('hidden');
+                setTimeout(() => {
+                    backdrop.classList.remove('opacity-0');
+                    drawer.classList.remove('translate-x-full');
+                }, 10);
+            } else {
+                backdrop.classList.add('opacity-0');
+                drawer.classList.add('translate-x-full');
+                setTimeout(() => {
+                    backdrop.classList.add('hidden');
+                }, 300);
+            }
+        }
+
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'bg-stone-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 transform transition-all duration-300 translate-y-2 opacity-0';
+            toast.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4 text-amber-300 shrink-0"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 2800);
+        }
+
+        // =========================================================================
+        // 7. INITIALIZATION
+        // =========================================================================
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadSavedLooks();
+            setGender('all');
+        });
+    </script>
+</body>
+</html>
